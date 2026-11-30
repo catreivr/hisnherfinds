@@ -364,5 +364,41 @@ window.catalogProducts = [
     "name": "Brown Sweat pants",
     "category": "His",
     "url": "https://s.shopee.co.id/1BOGduIY1o"
+  },
+  {
+    "number": 62,
+    "name": "Mazaya Tote bag",
+    "category": "Her",
+    "url": "https://s.shopee.co.id/6VPpDslpuy"
+  },
+  {
+    "number": 63,
+    "name": "Wrap Skirt",
+    "category": "Her",
+    "url": "https://s.shopee.co.id/1W19HUkk58"
+  },
+  {
+    "number": 64,
+    "name": "Tweed blazer",
+    "category": "Her",
+    "url": "https://s.shopee.co.id/1Lhj5xOcR6"
+  },
+  {
+    "number": 65,
+    "name": "Mules heels",
+    "category": "Her",
+    "url": "https://s.shopee.co.id/4LLKfelJxt"
+  },
+  {
+    "number": 66,
+    "name": "Milane Bag",
+    "category": "Her",
+    "url": "https://s.shopee.co.id/6q2feYunm3"
+  },
+  {
+    "number": 67,
+    "name": "Brown cable knit",
+    "category": "His",
+    "url": "https://s.shopee.co.id/W8cWdlpia"
   }
 ];
