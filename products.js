@@ -400,5 +400,17 @@ window.catalogProducts = [
     "name": "Brown cable knit",
     "category": "His",
     "url": "https://s.shopee.co.id/W8cWdlpia"
+  },
+  {
+    "number": 68,
+    "name": "Fit body shirt",
+    "category": "Her",
+    "url": "https://s.shopee.co.id/1BOKtiBEDQ"
+  },
+  {
+    "number": 69,
+    "name": "Piata petal brown",
+    "category": "Her",
+    "url": "https://s.shopee.co.id/BVqdEMq6k"
   }
 ];
