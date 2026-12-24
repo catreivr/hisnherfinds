@@ -1,0 +1,27 @@
+{
+  "name": "hisnherfinds",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "sync": "node --env-file-if-exists=.env scripts/sync-sheet.mjs"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.4.0",
+    "fast-xml-parser": "^5.12.1",
+    "fflate": "^0.8.4",
+    "sharp": "^0.35.6",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}
