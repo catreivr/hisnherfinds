@@ -30,7 +30,7 @@ export function captionText(spec, items) {
 }
 
 /** Teks yang kelihatan penonton, termasuk caption. */
-const textsOf = (spec) => [...(spec.title ?? []), ...(spec.messages ?? []).map((message) => message.text), ...(spec.texts ?? []).flat(), spec.caption].filter(Boolean);
+const textsOf = (spec) => [spec.postTitle, ...(spec.title ?? []), ...(spec.messages ?? []).map((message) => message.text), ...(spec.texts ?? []).flat(), spec.caption].filter(Boolean);
 
 const pair = (title, max) => Array.isArray(title) && title.length === 2 && title.every((line) => typeof line === 'string' && line.trim() && line.length <= max);
 
@@ -74,6 +74,8 @@ const CHECKS = {
   Carousel(spec, problem) {
     if (!pair(spec.title, 26)) problem('title harus 2 baris, masing-masing maksimal 26 huruf');
     if (spec.title?.some((line) => EMOJI.test(line))) problem('jangan pakai emoji di slide');
+    if (!spec.postTitle?.trim() || spec.postTitle.length > 90) problem('postTitle harus diisi, maksimal 90 huruf');
+    if (/https?:|#/.test(spec.postTitle ?? '')) problem('postTitle jangan berisi link atau hashtag');
     const pages = spec.pages ?? [];
     if (pages.length < 1 || pages.length > 3) problem('halaman barangnya 1 sampai 3');
     if (pages.some((page) => page.length < 2 || page.length > 9)) problem('tiap halaman isinya 2 sampai 9 barang');

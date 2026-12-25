@@ -15,7 +15,7 @@ const items = {
 const base = { theme: 'dinner', palette: 'cokelat', caption: 'Pilih mana?', hashtags: ['#ootd', '#shopeefinds'] };
 const chat = { ...base, ...contoh.Chat, format: 'Chat' };
 const gacha = { ...base, format: 'Gacha', category: 'Her', texts: contoh.Gacha.texts, finals: [1, 4, 7, 10] };
-const carousel = { ...base, format: 'Carousel', title: ['a', 'b'], pages: [[1, 4, 7, 10]] };
+const carousel = { ...base, format: 'Carousel', postTitle: 'Outfit dinner dadakan', title: ['a', 'b'], pages: [[1, 4, 7, 10]] };
 const request = (fields) => checkRequest({ format: 'Chat', numbers: [], unknown: [], status: 'Minta', ...fields }, items);
 
 test('contoh yang benar lolos', () => {
@@ -26,6 +26,11 @@ test('harga, promo, dan nomor asing ditolak', () => {
   for (const caption of ['cuma 53rb', 'Rp 120.000 aja', 'lagi diskon', 'gratis ongkir', 'hemat 20%']) assert.match(checkSpec({ ...chat, caption }, items).join(), /harga atau promo/, caption);
   assert.deepEqual(checkSpec({ ...chat, caption: 'jam 7 udah siap, nomor 71' }, items), []);
   assert.match(checkSpec({ ...carousel, pages: [[1, 99]] }, items).join(), /99 tidak ada/);
+});
+
+test('carousel wajib punya judul post', () => {
+  for (const postTitle of [undefined, ' ', 'a'.repeat(91), 'outfit #ootd']) assert.match(checkSpec({ ...carousel, postTitle }, items).join(), /postTitle/);
+  assert.match(checkSpec({ ...carousel, postTitle: 'Outfit diskon' }, items).join(), /harga atau promo/);
 });
 
 test('judul yang sama persis dengan konten lama ditolak', () => {
