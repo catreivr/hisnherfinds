@@ -33,9 +33,26 @@ export function wrap(text, max = 24) {
 /** Ukuran huruf terbesar yang masih muat. `em` = lebar rata-rata satu huruf dibanding ukurannya. */
 export const fit = (lines, { max, width, em }) => Math.min(max, Math.floor(width / (Math.max(...lines.map((line) => line.length), 1) * em)));
 
+// Lebar tiap huruf Bricolage Grotesque dari spasi sampai "~", dalam perseratus ukuran huruf.
+const WIDTHS = {
+  500: [25,27,32,61,63,95,76,16,31,29,40,52,17,34,20,35,66,32,58,60,60,60,65,49,65,64,21,19,52,52,52,41,95,67,67,67,69,60,58,71,71,28,36,67,51,91,75,72,63,72,66,64,55,72,66,96,65,60,56,32,34,30,55,58,28,57,62,56,62,57,38,59,61,26,27,56,26,91,61,60,62,62,41,54,38,60,55,83,53,59,50,35,26,33,52],
+  800: [22,30,38,63,65,99,75,19,33,33,46,53,21,36,25,37,67,36,61,61,64,62,66,52,66,66,26,24,53,53,53,43,100,71,69,69,71,63,60,73,73,30,38,70,51,96,79,73,65,73,69,66,58,73,68,100,72,66,58,33,37,33,59,54,28,60,65,57,65,59,41,61,64,29,29,61,28,96,64,61,65,65,45,55,41,63,59,88,59,61,54,35,28,35,53],
+};
+const SPACING = { 500: 0.03, 800: 0.05 };
+
+/** Sama seperti `fit`, tapi pakai lebar huruf asli. Dipakai juga oleh pemeriksa isi supaya teks yang kepanjangan ditolak. */
+export function fitSans(lines, { max, width, weight = 800 }) {
+  const widest = Math.max(...lines.map((line) => [...line].reduce((sum, char) => sum + (WIDTHS[weight][char.charCodeAt(0) - 32] ?? 70) / 100 - SPACING[weight], 0)), 0.1);
+  return Math.min(max, Math.floor(width / (widest * 1.04)));
+}
+
 const LAST_TYPING = [[30, 75], [96, 135], [159, 228]];
 
 /** Kapan tiap pesan muncul, dihitung dari berapa lama pesan sebelumnya perlu dibaca. */
+// Di data orangnya selalu `his` atau `her`. Di layar: WHO buat nama orang, WHOSE buat kepunyaan.
+export const WHO = { his: 'him', her: 'her' };
+export const WHOSE = { his: 'his', her: 'hers' };
+
 export function chatTiming({ messages, owner = 'her', ending = 'typing' }) {
   const placed = [];
   const typing = [];
@@ -131,4 +148,78 @@ export function pageLayout(numbers, items) {
       return { number, x, y, w, h, r: tilt(number), label: [x, y + h / 2 + 36] };
     }),
   };
+}
+
+/** Ukuran teks di video Isi Tas dan Dirombak. `min` = batas supaya masih enak dibaca di HP. */
+export const HIS_HER_TEXT = {
+  head: { max: 116, min: 76, width: 890, weight: 800 },
+  note: { max: 70, min: 50, width: 890, weight: 500 },
+  line: { max: 104, min: 72, width: 890, weight: 800 },
+};
+
+/** Isi tas: kapan tiap barang keluar, hitung mundur, lalu jawabannya. */
+export function isiTasTiming(count) {
+  const itemAt = (i) => 40 + i * 54;
+  const ask = itemAt(count) + 6;
+  const countEvery = 22;
+  const reveal = ask + countEvery * 3;
+  const punchAt = reveal + 84;
+  const cta = punchAt + 58;
+  return { itemAt, ask, countEvery, reveal, punchAt, cta, duration: cta + 108 };
+}
+
+/** Dirombak: kapan tiap barang dicoret, dilempar, dan diganti. */
+export function dirombakTiming() {
+  return {
+    his: 46,
+    wait: 78,
+    cross: { Topi: 104, Sepatu: 152, Bawahan: 224, Atasan: 282 },
+    out: { Topi: 124, Sepatu: 188, Bawahan: 246, Atasan: 306 },
+    new: { Sepatu: 194, Bawahan: 252, Atasan: 312, Aksesori: 350 },
+    more: 342,
+    done: 384,
+    again: 440,
+    no: 482,
+    cta: 522,
+    duration: 630,
+  };
+}
+
+/** Ulangan: tiap soal dibaca, dijawab him, lalu dikoreksi her. Makin ke bawah makin cepat. */
+export function ulanganTiming(questions) {
+  let at = 42;
+  const items = questions.map(({ answer, name, reply }, i) => {
+    const write = at + Math.max(8, 14 - i * 2);
+    const writing = Math.round(answer.length * 1.5);
+    const mark = write + writing + Math.max(9, 15 - i * 2);
+    const fix = mark + 11;
+    const fixing = Math.round(name.length * 1.3);
+    const replyAt = fix + fixing + 16;
+    const replying = Math.round((reply ?? '').length * 1.3);
+    const time = { at, write, writing, mark, fix, fixing, reply: replyAt, replying };
+    at = (reply ? replyAt + replying + 28 : fix + fixing + 18) + 12;
+    return time;
+  });
+  const up = at + 2;
+  const score = up + 20;
+  const verdict = score + 26;
+  const cta = verdict + 38;
+  return { items, up, score, verdict, cta, duration: cta + 112 };
+}
+
+/** His jadi hers: tiap barang makin cepat dipinjam, lalu semuanya muncul sebagai satu outfit. */
+export function hisHersTiming(count) {
+  let at = 0;
+  const beats = Array.from({ length: count }, (_, i) => {
+    const say = at + (i ? 5 : 44);
+    const edit = say + Math.max(20, 32 - i * 4);
+    const beat = { at, say, edit, end: edit + Math.max(34, 44 - i * 3) };
+    at = beat.end;
+    return beat;
+  });
+  const dropAt = (i) => at + 5 + i * 7;
+  const ask = dropAt(count) + 44;
+  const deny = ask + 44;
+  const cta = deny + 62;
+  return { beats, reveal: at, dropAt, ask, deny, cta, duration: cta + 112 };
 }
