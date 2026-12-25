@@ -2,86 +2,15 @@
 <html lang="id">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f8f4eb">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
   <meta name="description" content="Katalog pilihan fashion, aksesori, dan barang harian. Cari nama atau nomor produk dan buka link Shopee-nya.">
   <title>hisnher — Katalog Affiliate</title>
-  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./style.css">
-  <script src="./products.js" defer></script>
-  <script src="./catalog.js" defer></script>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 </head>
-<body id="atas">
-  <a class="skip" href="#katalog">Lewati ke katalog</a>
-  <header class="site-header">
-    <div class="container header-inner">
-      <a class="wordmark" href="#atas" aria-label="hisnher, kembali ke atas">
-        <span class="mark" aria-hidden="true">✦</span> hisn<span class="wordmark-accent">her</span>
-      </a>
-      <a class="header-link" href="#katalog">Katalog <span aria-hidden="true">↘</span></a>
-    </div>
-  </header>
-  <main>
-    <section class="hero container" aria-labelledby="hero-title">
-      <div class="hero-copy">
-        <p class="eyebrow"><span></span> KATALOG AFFILIATE</p>
-        <h1 id="hero-title">Temuan buat <em>sehari-hari.</em></h1>
-        <p class="hero-description">Fashion pria dan wanita, aksesori, dan barang harian. Cari nama atau nomor produk, lalu cek langsung di Shopee.</p>
-        <a class="hero-link" href="#katalog">Jelajahi katalog <span aria-hidden="true">↓</span></a>
-      </div>
-      <div class="hero-photos" aria-hidden="true">
-        <div class="hero-photo hero-photo-left"><img src="./images/1.webp" alt="" fetchpriority="high"></div>
-        <div class="hero-photo hero-photo-right"><img src="./images/6.webp" alt=""></div>
-        <div class="hero-photo hero-photo-center"><img src="./images/15.webp" alt=""></div>
-        <span class="photo-star">✦</span>
-      </div>
-    </section>
-    <section class="catalog container" id="katalog" aria-labelledby="catalog-title" tabindex="-1">
-      <div class="catalog-heading">
-        <h2 id="catalog-title">Katalog produk</h2>
-        <div class="search-box">
-          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.5"/><path d="m16 16 4 4" stroke-linecap="round"/></svg>
-          <label class="sr-only" for="search">Cari nama atau nomor produk</label>
-          <input type="search" id="search" placeholder="Cari nama atau nomor produk" maxlength="120" autocomplete="off" disabled>
-        </div>
-      </div>
-      <div class="catalog-controls">
-        <div class="categories" role="group" aria-label="Filter kategori">
-          <button type="button" data-category="all" aria-pressed="true" disabled>Semua</button>
-          <button type="button" data-category="Her" aria-pressed="false" disabled>Her</button>
-          <button type="button" data-category="His" aria-pressed="false" disabled>His</button>
-          <button type="button" data-category="Both" aria-pressed="false" disabled>Both</button>
-        </div>
-        <p class="result-count" id="result-count" role="status"></p>
-      </div>
-      <noscript><p>Aktifkan JavaScript untuk melihat katalog produk.</p></noscript>
-      <p class="data-error" id="data-error" hidden>Katalog gagal dimuat. Coba muat ulang halaman.</p>
-      <ul class="product-grid" id="products" aria-label="Produk"></ul>
-      <div class="empty" id="empty" hidden>
-        <h3>Produknya belum ketemu</h3>
-        <p>Coba pakai nama lain, nomor produk, atau kategori Semua.</p>
-        <button type="button" id="reset">Reset pencarian</button>
-      </div>
-    </section>
-  </main>
-  <footer class="site-footer">
-    <div class="container footer-inner">
-      <p><strong>hisnher</strong></p>
-      <a class="header-link" href="#atas">Kembali ke atas <span aria-hidden="true">↑</span></a>
-    </div>
-  </footer>
-  <template id="product-template">
-    <li class="product">
-      <div class="product-photo">
-        <img decoding="async" width="360" height="360" alt="">
-        <span class="product-number"></span>
-      </div>
-      <div class="product-copy">
-        <p class="product-category"></p>
-        <h3></h3>
-        <a class="product-link" target="_blank" rel="sponsored noopener">Lihat di Shopee <span aria-hidden="true">↗</span></a>
-      </div>
-    </li>
-  </template>
+<body>
+  <div id="root"></div>
+  <noscript>Aktifkan JavaScript untuk melihat katalog produk.</noscript>
+  <script type="module" src="/src/main.jsx"></script>
 </body>
 </html>
