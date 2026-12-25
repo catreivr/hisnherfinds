@@ -1,0 +1,5 @@
+node_modules
+hasil
+# Dibikin ulang tiap kali data.mjs jalan
+data/barang.json
+data/foto-baru.jpg
