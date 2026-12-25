@@ -1,0 +1,47 @@
+{
+  "Chat": {
+    "title": ["Pas dia tiba-tiba", "baik banget"],
+    "owner": "her",
+    "ending": "typing",
+    "palette": "cokelat",
+    "numbers": [71, 72, 73, 74],
+    "messages": [
+      { "from": "his", "text": "nanti malam jadi kan?" },
+      { "from": "her", "text": "jadi, tapi aku gak punya baju" },
+      { "from": "his", "text": "lemari kamu penuh" },
+      { "from": "her", "text": "itu udah pernah masuk story semua" },
+      { "from": "his", "photos": [74] },
+      { "from": "his", "text": "kalau ini?" },
+      { "from": "her", "text": "LUCU. tapi aku gak punya" },
+      { "from": "his", "text": "udah aku checkout" },
+      { "from": "her", "text": "HAH", "shout": true },
+      { "from": "his", "photos": [71, 72, 73] },
+      { "from": "his", "text": "sekalian sama ini" },
+      { "from": "her", "text": "kamu habis bikin salah apa" }
+    ]
+  },
+  "Gacha": {
+    "palette": "cokelat",
+    "seed": 0,
+    "texts": [["Pause sekarang", "Yang muncul = outfit kamu"], ["Gak cocok?", "Boleh ulang sekali lagi"], ["Punya aku...", ""], ["Kamu dapat apa?", "Tulis 4 nomornya di komen"]],
+    "rows": [
+      { "kind": "Atasan", "pool": [14, 10, 17, 40, 43, 55, 64, 68, 74], "final": 64 },
+      { "kind": "Bawahan", "pool": [11, 35, 54, 63, 71], "final": 11 },
+      { "kind": "Sepatu", "pool": [2, 23, 37, 56, 65, 69, 72], "final": 65 },
+      { "kind": "Tas", "pool": [3, 16, 21, 39, 45, 57, 62, 66, 70, 73], "final": 66 }
+    ]
+  },
+  "Carousel": {
+    "page": 0,
+    "title": ["Kalau tiba-tiba", "diajak dinner"],
+    "pages": [[71, 72, 73, 74]],
+    "example": 74,
+    "palette": "cokelat",
+    "items": {
+      "71": { "name": "Satin Pants", "category": "Her", "kind": "Bawahan", "ratio": 0.5 },
+      "72": { "name": "Matilda Eyelet Heels", "category": "Her", "kind": "Sepatu", "ratio": 1.2 },
+      "73": { "name": "Serin Suede Bag", "category": "Her", "kind": "Tas", "ratio": 0.8 },
+      "74": { "name": "Off Shoulder Top", "category": "Her", "kind": "Atasan", "ratio": 1.2 }
+    }
+  }
+}
