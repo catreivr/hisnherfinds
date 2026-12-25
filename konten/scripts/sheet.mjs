@@ -3,7 +3,6 @@ import { parseSheet } from '../../scripts/parse-sheet.mjs';
 
 const GID = { Affiliate: 1846931841, Konten: 20261225 };
 export const STATUSES = ['Minta', 'Siap dicek', 'Ulang', 'Diposting', 'Gagal'];
-export const FORMATS = ['Chat', 'Gacha', 'Carousel'];
 
 export function parseCsv(text) {
   const rows = [[]];

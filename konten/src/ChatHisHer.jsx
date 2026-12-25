@@ -1,7 +1,7 @@
 import { AbsoluteFill, Easing, Html5Audio, Img, interpolate, Sequence, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import { loadFont } from '@remotion/google-fonts/PlusJakartaSans';
 import { Cloth } from './binder.jsx';
-import { chatTiming, fit, PALETTES } from './layout.js';
+import { chatTiming, fit, PALETTES, WHO } from './layout.js';
 
 const { fontFamily } = loadFont('normal', { weights: ['500', '700', '800'], subsets: ['latin'] });
 const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' };
@@ -117,7 +117,7 @@ export const ChatHisHer = ({ title, messages, owner = 'her', ending, numbers, pa
       <div style={{ position: 'absolute', left: 48, top: 146, display: 'flex', alignItems: 'center', gap: 22, color: '#fff' }}>
         <Avatar who={contact} size={104} />
         <div>
-          <div style={{ fontWeight: 700, fontSize: 48, lineHeight: 1.15 }}>{contact}</div>
+          <div style={{ fontWeight: 700, fontSize: 48, lineHeight: 1.15 }}>{WHO[contact]}</div>
           <div style={{ fontWeight: 500, fontSize: 36, lineHeight: 1.2, color: typing ? '#fbdf93' : 'rgba(255,255,255,.72)' }}>{typing ? 'mengetik...' : 'online'}</div>
         </div>
       </div>

@@ -3,6 +3,7 @@
 import { execFile } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
 import { mkdtemp, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:net';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,7 +11,7 @@ import { promisify } from 'node:util';
 import { bundle } from '@remotion/bundler';
 import { ensureBrowser, renderMedia, renderStill, selectComposition } from '@remotion/renderer';
 import { contactSheet } from './photos.mjs';
-import { captionText, checkSpec, gachaPool, GACHA_KINDS, numbersOf } from './rules.mjs';
+import { captionText, checkSpec, gachaPool, GACHA_KINDS, isBrooch, numbersOf } from './rules.mjs';
 import { localDate } from './sheet.mjs';
 
 const run = promisify(execFile);
@@ -58,6 +59,8 @@ const PROPS = {
       return { kind, pool, final: spec.finals.find((number) => pool.includes(number)) };
     }),
   }),
+  'Isi Tas': () => ({ title: spec.title, owner: spec.owner, bag: spec.bag, items: spec.items.map((item) => ({ ...item, ratio: items[item.n].ratio })), answer: spec.answer, punch: spec.punch, close: spec.close }),
+  Dirombak: () => ({ title: spec.title, before: spec.before, after: spec.after, brooch: isBrooch(items[spec.after.Aksesori]), lines: spec.lines }),
   Carousel: () => ({ title: spec.title, pages: spec.pages, palette: spec.palette, example: spec.example ?? numbers[0], items: Object.fromEntries(numbers.map((number) => [number, items[number]])) }),
 };
 
@@ -69,6 +72,16 @@ function findBrowser() {
   return versions.map((name) => join(root, name, 'chrome-headless-shell-win64', 'chrome-headless-shell.exe')).findLast((file) => existsSync(file)) ?? null;
 }
 
+/** Port kosong pilihan Windows sendiri. Bawaan Remotion (3000-3100) kadang dikunci Windows, jadi rendernya gagal. */
+const freePort = () =>
+  new Promise((resolve, reject) => {
+    const server = createServer().on('error', reject);
+    server.listen(0, () => {
+      const { port } = server.address();
+      server.close(() => resolve(port));
+    });
+  });
+
 const target = path(`hasil/${folder}`);
 const work = await mkdtemp(join(tmpdir(), 'konten-'));
 const started = Date.now();
@@ -78,7 +91,7 @@ async function render() {
   if (!browserExecutable) await ensureBrowser();
   const serveUrl = await bundle({ entryPoint: path('src/index.jsx'), publicDir: path('public'), outDir: join(work, 'bundle') });
   const inputProps = PROPS[spec.format]();
-  const common = { serveUrl, inputProps, browserExecutable };
+  const common = { serveUrl, inputProps, browserExecutable, port: await freePort() };
 
   if (spec.format === 'Carousel') {
     const composition = await selectComposition({ ...common, id: 'Carousel' });
@@ -92,7 +105,7 @@ async function render() {
     return [...files, join(work, 'cek.jpg')];
   }
 
-  const composition = await selectComposition({ ...common, id: spec.format });
+  const composition = await selectComposition({ ...common, id: spec.format.replace(' ', '') });
   const output = join(work, 'video.mp4');
   await renderMedia({ ...common, composition, codec: 'h264', crf: 17, colorSpace: 'bt709', imageFormat: 'jpeg', jpegQuality: 92, outputLocation: output });
 

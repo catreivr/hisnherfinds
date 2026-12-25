@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { chatTiming, gachaStep, pageLayout, wrap } from '../src/layout.js';
-import { captionText, checkRequest, checkSpec, gachaPool, numbersOf } from './rules.mjs';
+import { captionText, checkRequest, checkSpec, gachaPool, numbersOf, pickFormats } from './rules.mjs';
 import { isoDate, parseCsv, parseNumbers, table } from './sheet.mjs';
 
 const contoh = JSON.parse(readFileSync(new URL('../src/contoh.json', import.meta.url), 'utf8'));
@@ -11,15 +11,22 @@ const items = {
   1: item('Atasan'), 2: item('Atasan'), 3: item('Atasan'), 4: item('Bawahan'), 5: item('Bawahan'), 6: item('Bawahan'),
   7: item('Sepatu'), 8: item('Sepatu'), 9: item('Sepatu'), 10: item('Tas'), 11: item('Tas'), 12: item('Tas'),
   13: item('Atasan', 'His'), 30: item('Aksesori', 'His'), 36: item('Atasan'), 71: item('Bawahan'), 72: item('Sepatu'), 73: item('Tas'), 74: item('Atasan'),
+  19: item('Lainnya'), 24: item('Sepatu', 'His'), 25: item('Tas', 'His'), 27: item('Aksesori'), 28: item('Lainnya'), 31: item('Atasan', 'His'), 32: item('Bawahan', 'His'), 33: item('Sepatu', 'His'),
+  34: item('Aksesori', 'His'), 42: item('Lainnya'), 44: item('Lainnya'), 48: { ...item('Aksesori', 'His'), name: 'Brown Baseball Cap' }, 49: item('Lainnya', 'His'),
+  58: item('Sepatu', 'His'), 59: item('Atasan', 'His'), 61: item('Bawahan', 'His'),
 };
 const base = { theme: 'dinner', palette: 'cokelat', caption: 'Pilih mana?', hashtags: ['#ootd', '#shopeefinds'] };
 const chat = { ...base, ...contoh.Chat, format: 'Chat' };
 const gacha = { ...base, format: 'Gacha', category: 'Her', texts: contoh.Gacha.texts, finals: [1, 4, 7, 10] };
 const carousel = { ...base, format: 'Carousel', postTitle: 'Outfit dinner dadakan', title: ['a', 'b'], pages: [[1, 4, 7, 10]] };
+const { palette, ...plain } = base;
+const isiTas = { ...plain, ...contoh.IsiTas, format: 'Isi Tas' };
+const dirombak = { ...plain, ...contoh.Dirombak, format: 'Dirombak' };
+const all = [chat, gacha, carousel, isiTas, dirombak];
 const request = (fields) => checkRequest({ format: 'Chat', numbers: [], unknown: [], status: 'Minta', ...fields }, items);
 
 test('contoh yang benar lolos', () => {
-  for (const spec of [chat, gacha, carousel]) assert.deepEqual(checkSpec(spec, items), []);
+  for (const spec of all) assert.deepEqual(checkSpec(spec, items), []);
 });
 
 test('harga, promo, dan nomor asing ditolak', () => {
@@ -46,12 +53,53 @@ test('gacha butuh satu barang per jenis dari kategori yang sama', () => {
 
 test('caption punya link tiap barang dan alamat web', () => {
   const linked = Object.fromEntries(Object.entries(items).map(([number, entry]) => [number, { ...entry, url: `https://s.shopee.co.id/${number}` }]));
-  for (const spec of [chat, gacha, carousel]) {
+  for (const spec of all) {
     const lines = captionText(spec, linked).split('\n');
-    for (const number of numbersOf(spec)) assert.ok(lines.includes(`${number} x: https://s.shopee.co.id/${number}`));
+    for (const number of numbersOf(spec)) assert.ok(lines.includes(`${number} ${linked[number].name}: https://s.shopee.co.id/${number}`));
     assert.equal(lines.filter((line) => line.includes('s.shopee.co.id')).length, numbersOf(spec).length);
     assert.match(lines.join(), /hisnherfinds\.vercel\.app/);
   }
+});
+
+test('isi tas: pemilik, barang, dan kejutan di akhir', () => {
+  const change = (fields) => checkSpec({ ...isiTas, ...fields }, items).join();
+  assert.match(change({ owner: 'her' }), /bag harus nomor Tas dengan kategori Her/);
+  assert.match(change({ items: isiTas.items.slice(0, 4) }), /barang terakhir/);
+  assert.match(change({ items: isiTas.items.map((entry) => (entry.n === 19 ? { ...entry, n: 28 } : entry)) }), /#28/);
+  assert.match(change({ items: isiTas.items.map((entry) => ({ ...entry, of: 'his' })) }), /sesuai kategorinya/);
+  assert.match(change({ answer: ['Ternyata ini semua punyanya cowokku', 'x'] }), /kepanjangan/);
+  assert.match(change({ punch: ['Lagi diskon', 'x'] }), /harga atau promo/);
+  const history = [{ format: 'Isi Tas', title: isiTas.title, answer: ['Punya aku.', 'x'], punch: ['a', 'b'] }];
+  assert.deepEqual(checkSpec(isiTas, items, history), []);
+  assert.match(checkSpec(isiTas, items, [isiTas]).join(), /jawabannya sama persis/);
+});
+
+test('dirombak: tiap tempat diisi barang yang pas', () => {
+  const change = (fields) => checkSpec({ ...dirombak, ...fields }, items).join();
+  assert.match(change({ after: { ...dirombak.after, Sepatu: 33 } }), /after\.Sepatu/);
+  assert.match(change({ before: { ...dirombak.before, Topi: undefined } }), /before\.Topi/);
+  assert.match(change({ after: { ...dirombak.after, Atasan: 1 } }), /after\.Atasan/);
+  assert.match(change({ lines: { ...dirombak.lines, wait: '' } }), /lines\.wait/);
+  assert.match(change({ lines: { ...dirombak.lines, Topi: 'topinya buat besok aja ya soalnya ini kondangan' } }), /lines\.Topi kepanjangan/);
+});
+
+test('format harian: Carousel tiap hari, selingan sesuai jaraknya, Chat dan Gacha seimbang', () => {
+  const history = [{ format: 'Chat', date: '2026-12-25' }, { format: 'Gacha', date: '2026-12-25' }, { format: 'Carousel', date: '2026-12-25' }];
+  for (let day = 0; day < 28; day++) {
+    const today = new Date(Date.UTC(2026, 11, 26 + day)).toISOString().slice(0, 10);
+    const formats = pickFormats(history, today);
+    assert.equal(formats.length, 3);
+    assert.equal(formats.at(-1), 'Carousel');
+    assert.ok(formats.filter((format) => ['Isi Tas', 'Dirombak'].includes(format)).length <= 1);
+    history.push(...formats.map((format) => ({ format, date: today })));
+  }
+  const dates = (format) => history.filter((entry) => entry.format === format).map(({ date }) => Date.parse(date) / 864e5);
+  const gaps = (format) => dates(format).slice(1).map((date, i) => date - dates(format)[i]);
+  assert.ok(Math.min(...gaps('Isi Tas')) >= 3 && Math.min(...gaps('Dirombak')) >= 7);
+  assert.ok(dates('Isi Tas').length >= 7 && dates('Dirombak').length >= 3);
+  assert.ok(Math.abs(dates('Chat').length - dates('Gacha').length) <= 2);
+  assert.deepEqual(pickFormats([], '2026-12-26', ['Dirombak', 'Chat', 'Carousel']), []);
+  assert.deepEqual(pickFormats([], '2026-12-26', ['Isi Tas']), ['Chat', 'Carousel']);
 });
 
 test('permintaan di sheet', () => {
@@ -63,6 +111,12 @@ test('permintaan di sheet', () => {
   assert.match(request({ numbers: [71] }).join(), /2 sampai 6/);
   assert.deepEqual(request({ format: 'Gacha', numbers: [1, 10] }), []);
   assert.match(request({ format: 'Gacha', numbers: [1, 2] }).join(), /paling banyak satu atasan/);
+  assert.deepEqual(request({ format: 'Isi Tas', numbers: [25, 42, 49] }), []);
+  assert.match(request({ format: 'Isi Tas', numbers: [25, 28] }).join(), /28 nggak cocok/);
+  assert.match(request({ format: 'Isi Tas', numbers: [25, 73] }).join(), /satu tas/);
+  assert.deepEqual(request({ format: 'Dirombak', numbers: [31, 59, 48] }), []);
+  assert.match(request({ format: 'Dirombak', numbers: [31, 74] }).join(), /74 nggak bisa/);
+  assert.match(request({ format: 'Dirombak', numbers: [13, 31, 59] }).join(), /paling banyak 2 atasan/);
 });
 
 test('waktu chat urut, tidak tumpang tindih, dan berakhir setelah ajakan', () => {

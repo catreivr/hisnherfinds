@@ -9,7 +9,7 @@ Semua perintah dijalankan dari folder `konten/`.
 1. **Baca keadaan:** `node scripts/data.mjs`. Ini nampilin permintaan, stok, tema terakhir, dan daftar barang. Background foto barang baru juga dipotong di sini.
 2. **Kerjain permintaan** dulu, dari baris paling atas, maksimal 3 sekali jalan. Baris yang ditandai `GAGAL` langsung ditulis Gagal di sheet, tanpa render.
 3. **Bikin pilihan sendiri** sebanyak yang ditulis di ringkasan. Kalau angkanya 0, lewati.
-4. **Tiap konten:** tulis `hasil/<folder>/konten.json`, cek dengan `node scripts/make.mjs <folder> --cek`, benerin sampai lolos, lalu render dengan `node scripts/make.mjs <folder>` (video 2 sampai 4 menit, jalanin di background, paling banyak dua sekaligus).
+4. **Tiap konten:** tulis `hasil/<folder>/konten.json`, cek dengan `node scripts/make.mjs <folder> --cek`, benerin sampai lolos, lalu render dengan `node scripts/make.mjs <folder>` (video 2 sampai 5 menit, jalanin di background, paling banyak dua sekaligus).
 5. **Lihat `cek.jpg`** sebelum bilang jadi. Yang dicek: barang kepotong, teks tabrakan, teks susah dibaca, kombinasi yang aneh. Kalau ada yang salah, benerin lalu render ulang.
 6. **Catat di tab Konten** begitu satu konten selesai, jangan ditumpuk di akhir.
 7. **Tutup dengan laporan pendek:** konten apa yang siap, mana yang gagal dan kenapa.
@@ -26,41 +26,45 @@ Google Sheet "Affiliate", ID-nya ada di `../.env` (`SHEET_ID`). Baca lewat skrip
 - **Permintaan yang gagal:** Status `Gagal` dan alasannya di Catatan, pakai bahasa sehari-hari plus cara benerinnya. Kolom lain jangan diubah.
 - **Pilihan sendiri:** tambah baris baru tepat di bawah baris terakhir yang ada isinya.
 - **Status `Ulang`:** baca Catatan, perbaiki `konten.json` di folder yang sama, render ulang, lalu balikin ke `Siap dicek`. Catatan dari pemilik jangan dihapus.
-- **Nomor ditulis pakai koma dan spasi:** `71, 72, 73`. Buat Gacha, isinya 4 nomor hasil akhir.
+- **Nomor ditulis pakai koma dan spasi:** `71, 72, 73`. Buat Gacha, isinya 4 nomor hasil akhir. Buat Isi Tas dan Dirombak, salin dari baris "Nomor buat sheet" yang dicetak `--cek`.
 - **Jangan sentuh:** tab Affiliate, baris `Diposting`, dan kolom Link TikTok.
 
 Kalau konektor Google Sheets nggak bisa dipakai, tetap bikin kontennya dan bilang di laporan. Ringkasan berikutnya nampilin folder yang belum dicatat, jadi bisa disusulin.
 
 ## Pola harian
 
-Satu hari satu Chat, satu Gacha, satu Carousel. Chat buat siang, Gacha sore, Carousel malam. Permintaan gantiin slot dengan format yang sama, jadi pilihan sendiri cuma ngisi format yang belum ada hari itu.
+Tiap hari dua video dan satu Carousel. Videonya biasanya Chat dan Gacha. Sesekali salah satunya diganti selingan: Isi Tas (jaraknya minimal 3 hari) atau Dirombak (minimal 7 hari), paling banyak satu selingan sehari.
+
+**Ikuti baris "Format pilihan sendiri hari ini" dari `data.mjs`**, jangan milih format sendiri. Skrip udah ngitung jarak selingan, format yang digantiin, dan permintaan pemilik. Selingan diposting di jam format yang digantiin, jadi sebut itu di laporan.
 
 - **Barang:** pilih dari urutan atas daftar. Yang ditandai `JANGAN DULU` baru dipakai kurang dari 3 hari lalu. Kalau pemilik yang minta, tetap boleh.
 - **Her dan His:** kira-kira 2 banding 1. Jangan dicampur dalam satu outfit, kecuali temanya memang berdua.
 - **Tema:** nggak diulang dalam 7 hari. Ikutin tanggal dan momennya: gajian, akhir pekan, musim hujan, libur, wisuda, kondangan, puasa, Lebaran.
-- **Warna (`palette`):** `cokelat`, `hijau`, `biru`, `marun`. Beda dari konten terakhir dengan format yang sama. Di Gacha warnanya lebih terang: `cokelat` jadi biru, `hijau` tetap hijau, `biru` jadi merah, `marun` jadi ungu.
-- **Nomor diisi pemilik:** Chat dan Carousel pakai persis barang itu. Di Gacha, barang itu masuk hasil akhir dan sisanya dilengkapi.
+- **Warna (`palette`):** cuma buat Chat, Gacha, dan Carousel. Pilihannya `cokelat`, `hijau`, `biru`, `marun`. Beda dari konten terakhir dengan format yang sama. Di Gacha warnanya lebih terang: `cokelat` jadi biru, `hijau` tetap hijau, `biru` jadi merah, `marun` jadi ungu.
+- **Nomor diisi pemilik:** Chat dan Carousel pakai persis barang itu. Di Gacha, Isi Tas, dan Dirombak, barang itu wajib masuk dan sisanya dilengkapi.
 - **Barang tanpa Jenis atau Category** jangan dipilih sendiri. Sebut di laporan supaya diisi.
 
 ## Aturan isi
 
 - **Bahasa:** Indonesia sehari-hari, kayak orang beneran ngobrol. Pakai "aku" dan "kamu".
+- **"Him" dan "her" buat orangnya, "his" dan "hers" buat kepunyaan.** "His" cuma boleh nempel sebelum barang, kayak "his jacket", atau buat jawab "punya siapa". Jadi yang ngomong itu him, bukan his. Di `konten.json`, isian `from`, `owner`, dan `of` tetap ditulis `his` atau `her`, nanti di layar diubah otomatis.
 - **Harga nggak pernah disebut**, termasuk diskon, promo, "murah", atau "gratis". Penonton sengaja dibikin penasaran biar buka web.
 - **Kelebihan barang cuma boleh disebut kalau ada di kolom Catatan** tab Affiliate. Warna dan bentuk yang kelihatan di foto boleh. Bahan, ukuran, kenyamanan, dan keaslian jangan dikarang.
 - **Selalu baru:** judul, cerita, dan leluconnya nggak boleh ngulang konten lama. Baca `konten.json` yang terakhir dengan format sama dulu.
+- **Leluconnya langsung kebaca:** harus nyambung sama barang yang kelihatan di layar. Jangan pakai plesetan yang perlu dijelasin, misalnya "Mules" dijawab "minum obat lah".
 - **Jangan** ngejek badan, bikin penonton minder, bawa merek lain sebagai pembanding, atau pura-pura jadi testimoni pembeli.
 - **Emoji** nggak dipakai di video dan slide. Di caption boleh satu.
 - **Hashtag** 2 sampai 5, yang nyambung sama isinya.
 
 ## Bentuk konten.json
 
-Semua format punya `format`, `theme`, `palette`, `caption` (satu atau dua kalimat, jangan tulis link sendiri), dan `hashtags`.
+Semua format punya `format`, `theme`, `caption` (satu atau dua kalimat, jangan tulis link sendiri), dan `hashtags`. Chat, Gacha, dan Carousel juga butuh `palette`. Isi Tas dan Dirombak warnanya tetap: biru buat his, kuning buat her.
 
 `caption.txt` disusun otomatis: kalimat dari `caption`, lalu nomor, nama, dan **link Shopee tiap barang**, alamat web, dan hashtag. Link-nya wajib ada karena di TikTok iPhone caption bisa disalin. Di Gacha, yang dikasih link cuma 4 barang hasil akhir. Kalau yang berubah cuma caption, nama, atau link, nggak perlu render ulang: `node scripts/data.mjs`, lalu `node scripts/make.mjs <folder> --caption`.
 
 ### Chat
 
-Obrolan his dan her, 14–35 detik. Kuncinya cerita kecil yang bikin orang nunggu balasan berikutnya, terus ditutup kalimat yang lucu atau nggak ketebak. Barangnya datang sebagai bagian cerita, bukan iklan.
+Obrolan him dan her, 14–35 detik. Kuncinya cerita kecil yang bikin orang nunggu balasan berikutnya, terus ditutup kalimat yang lucu atau nggak ketebak. Barangnya datang sebagai bagian cerita, bukan iklan.
 
 ```json
 {
@@ -130,6 +134,76 @@ Slide judul, 1–3 halaman barang, lalu slide cara cari nomor.
 - Buat tema berdua, halaman 1 Her dan halaman 2 His.
 - `postTitle`: isi kolom judul di TikTok, karena post foto punya kolom judul terpisah dari deskripsi. Maksimal 90 huruf, tanpa hashtag dan link. Sebut outfit dan situasinya biar gampang dicari, dan jangan sama persis dengan kalimat `caption`. Hasilnya disimpan di `judul.txt`.
 - Baris kedua judul tampil miring. Potong di tempat yang enak dibaca.
+
+### Isi Tas
+
+Serial tebak-tebakan, sekitar 20 detik. Tas dibuka, barangnya keluar satu-satu, penonton nebak ini punya his atau hers, lalu jawabannya dibuka.
+
+```json
+{
+  "format": "Isi Tas",
+  "theme": "cowok numpang tas",
+  "title": ["Tebak pemilik tas ini", "Isinya kita bongkar"],
+  "owner": "her",
+  "bag": 57,
+  "items": [
+    { "n": 60, "of": "his", "text": "Hand grip buat gym" },
+    { "n": 29, "of": "his", "text": "Tumbler hijau tua" },
+    { "n": 26, "of": "his", "text": "Topi. Ini sih cowok" },
+    { "n": 44, "of": "her", "text": "Lho, ada lip oil" }
+  ],
+  "answer": ["Punya aku.", "Dia gak mau bawa tas sendiri"],
+  "punch": ["Barangku cuma 1", "Sisanya numpang semua"],
+  "close": ["Cowok kamu gitu juga?", "Tag orangnya di komen"],
+  "caption": "Tasnya aku yang bawa, isinya punya dia semua.",
+  "hashtags": ["#isitas", "#shopeefinds"]
+}
+```
+
+- `owner`: pemilik tas yang sebenarnya. `bag` harus Tas dengan Category yang cocok sama pemiliknya.
+- `items`: 4 atau 5 barang kecil, Jenis Lainnya atau Aksesori. `of` itu pemilik barangnya di cerita.
+- **Bikin salah tebak:** barang awal ngarahin ke satu orang, barang terakhir harus punya orang yang beda dari barang sebelumnya.
+- `answer` buka jawabannya, `punch` alasan lucunya, `close` ngajak komen. Yang ngomong selalu her, jadi tas dia disebut "punya cowokku".
+- Baris pertama tiap pasangan sekitar 20 huruf, baris kedua dan `text` barang sekitar 32 huruf.
+- `title` boleh mirip karena ini serial, tapi jawaban dan leluconnya harus baru.
+- #15, #28, #30, #46, #51, dan #52 nggak bisa dipakai karena kegedean buat masuk tas atau fotonya kurang bersih.
+
+### Dirombak
+
+Her ngerombak outfit him, sekitar 21 detik. Barang lamanya dicoret satu-satu dan diganti, lalu di akhir him nyoba nyelundupin topinya lagi.
+
+```json
+{
+  "format": "Dirombak",
+  "theme": "ketemu orang tua",
+  "title": ["Dia mau ketemu", "orang tuaku pakai ini"],
+  "before": { "Topi": 26, "Atasan": 13, "Bawahan": 61, "Sepatu": 58 },
+  "after": { "Atasan": 6, "Bawahan": 7, "Sepatu": 8, "Aksesori": 9 },
+  "lines": {
+    "his": "gini aja ya",
+    "wait": "bentar dulu",
+    "Topi": "Papa gak suka\ntopi di rumah",
+    "Sepatu": "Ini buat jogging",
+    "Bawahan": "Ini buat tidur",
+    "Atasan": "Jaketnya\njuga lepas",
+    "Aksesori": "Biar gak telat",
+    "done": "Oke, boleh masuk",
+    "again": "topinya di mobil?",
+    "no": "GAK",
+    "close": "siap"
+  },
+  "caption": "Yang penting lolos sensor papa dulu.",
+  "hashtags": ["#outfitcowok", "#shopeefinds"]
+}
+```
+
+- Cuma barang His. `before` harus kelihatan salah buat acaranya, `after` harus pas. Yang dikomentarin itu bajunya, bukan badannya.
+- `lines` diisi semua. `his`, `again`, dan `close` diucapin him, sisanya her. Urutan nyoretnya selalu topi, sepatu, bawahan, atasan, lalu aksesori ditambahin.
+- `no` satu kata pendek yang tampil besar. Baris lain maksimal 2 baris, sekitar 18 huruf per baris. Pakai `\n` kalau mau nentuin potongannya sendiri.
+- Bawahan His baru 3, jadi yang harus beda itu acaranya dan alasan nyoretnya.
+- #30 dan #33 nggak bisa dipakai karena fotonya kurang pas.
+
+**Cerita di dua contoh ini, dan di folder `hasil/contoh-isi-tas` dan `hasil/contoh-dirombak`, jangan dipakai lagi.** Bikin yang baru.
 
 ## Kalau ada masalah
 
