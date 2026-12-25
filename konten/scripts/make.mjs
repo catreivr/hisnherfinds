@@ -1,5 +1,5 @@
 // node scripts/make.mjs <folder>: periksa hasil/<folder>/konten.json, lalu render video atau slide-nya.
-// --cek cuma memeriksa isinya, --caption cuma menulis ulang caption.txt.
+// --cek cuma memeriksa isinya, --caption cuma menulis ulang caption.txt dan judul.txt.
 import { execFile } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
 import { mkdtemp, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
@@ -36,9 +36,15 @@ const numbers = numbersOf(spec);
 console.log(`Isi oke. Nomor buat sheet: ${numbers.join(', ')}`);
 if (checkOnly) process.exit(0);
 if (process.argv.includes('--caption')) {
-  await writeFile(path(`hasil/${folder}/caption.txt`), captionText(spec, items));
+  await writeTexts();
   console.log(`Caption diperbarui: hasil/${folder}/caption.txt`);
   process.exit(0);
+}
+
+/** Post foto di TikTok punya kolom judul sendiri, jadi judulnya dipisah supaya tinggal disalin. */
+async function writeTexts() {
+  await writeFile(path(`hasil/${folder}/caption.txt`), captionText(spec, items));
+  if (spec.postTitle) await writeFile(path(`hasil/${folder}/judul.txt`), `${spec.postTitle.trim()}\n`);
 }
 
 const PROPS = {
@@ -112,12 +118,12 @@ try {
     return render();
   });
   // Hasil lama baru diganti setelah semuanya jadi.
-  for (const name of await readdir(target)) if (/^(video\.mp4|slide-\d+\.png|cek\.jpg|caption\.txt)$/.test(name)) await rm(join(target, name));
+  for (const name of await readdir(target)) if (/^(video\.mp4|slide-\d+\.png|cek\.jpg|caption\.txt|judul\.txt)$/.test(name)) await rm(join(target, name));
   for (const file of files) await rename(file, join(target, file.split(/[\\/]/).pop())).catch(async (error) => {
     if (error.code !== 'EXDEV') throw error;
     await writeFile(join(target, file.split(/[\\/]/).pop()), await readFile(file));
   });
-  await writeFile(join(target, 'caption.txt'), captionText(spec, items));
+  await writeTexts();
   const size = (await Promise.all((await readdir(target)).map(async (name) => `${name} ${((await stat(join(target, name))).size / 1e6).toFixed(1)} MB`))).join(', ');
   console.log(`JADI dalam ${Math.round((Date.now() - started) / 1000)} detik: hasil/${folder}\n${size}`);
 } catch (error) {

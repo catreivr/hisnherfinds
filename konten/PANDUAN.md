@@ -117,6 +117,7 @@ Slide judul, 1–3 halaman barang, lalu slide cara cari nomor.
   "format": "Carousel",
   "theme": "dinner dadakan",
   "palette": "cokelat",
+  "postTitle": "Outfit dinner dadakan yang tinggal ambil",
   "title": ["Kalau tiba-tiba", "diajak dinner"],
   "pages": [[71, 74, 72, 73, 75, 76]],
   "example": 74,
@@ -127,6 +128,7 @@ Slide judul, 1–3 halaman barang, lalu slide cara cari nomor.
 
 - Satu halaman otomatis disusun jadi outfit kalau isinya satu atasan dan satu bawahan (atau satu dress), paling banyak satu sepatu, satu tas, dan dua barang kecil. Selain itu disusun kotak-kotak.
 - Buat tema berdua, halaman 1 Her dan halaman 2 His.
+- `postTitle`: isi kolom judul di TikTok, karena post foto punya kolom judul terpisah dari deskripsi. Maksimal 90 huruf, tanpa hashtag dan link. Sebut outfit dan situasinya biar gampang dicari, dan jangan sama persis dengan kalimat `caption`. Hasilnya disimpan di `judul.txt`.
 - Baris kedua judul tampil miring. Potong di tempat yang enak dibaca.
 
 ## Kalau ada masalah
