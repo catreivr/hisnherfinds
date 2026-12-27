@@ -48,3 +48,8 @@ export function filterProducts(products, { category, query }) {
     return words.every((word) => matchesWord(product.name, word));
   });
 }
+
+/** Barang terbaru di tab yang dibuka. Tab Her dan His cuma nampilin punyanya sendiri, barang Both tetap ada di daftar bawahnya. */
+export function latestProducts(products, category, count = 10) {
+  return products.filter((product) => category === 'all' || product.category === category).slice(-count).reverse();
+}
