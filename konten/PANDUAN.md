@@ -73,10 +73,10 @@ Angkanya diukur dari screenshot post asli di iPhone pemilik akun (27 Desember 20
 
 Foto toko nggak punya skala, jadi ukuran tiap barang diatur otomatis supaya kayak dipakai orang beneran. Aturannya ada di `itemBox` dan `wearAt` di `src/layout.js`, dan nggak perlu diisi di `konten.json`.
 
-- **Outfit yang dipasangin** (Gacha, Dirombak, Carousel outfit) pakai skala cm yang sama: celana panjang 102 cm, jaket, blazer, outer, dan beskap 70 cm, "Top" tanpa lengan atau berlengan pendek 56 cm, atasan lain 62 cm. Barang His ditambah 6%. Yang diukur badan bajunya, bukan lengannya. Pinggang rok dan celana pendek 35 cm, dan tas setinggi pinggul.
+- **Outfit yang dipasangin** (Gacha, Dirombak, Carousel outfit) pakai skala cm yang sama: celana panjang 102 cm, jaket, blazer, outer, dan beskap 70 cm, "Top" tanpa lengan atau berlengan pendek 56 cm, atasan lain 62 cm. Barang His ditambah 6%. Yang diukur badan bajunya. Lengan, tali, dan ikat pinggang yang ngegantung nggak dihitung, dan belahan di bawah baju dianggap nyambung. Pinggang rok dan celana pendek 35 cm, dan tas setinggi pinggul.
 - **Jenis atasan dibaca dari namanya.** Jaket yang namanya nggak ada kata jacket, jaket, outer, blazer, coat, beskap, hoodie, cardigan, atau parka bakal kekecilan. Kalau ketemu, sebut di laporan.
-- **Barang kecil** (jam, gelang, lip oil, powerbank, topi, tumbler): dikecilin sesuai kata di namanya, tapi tetap kelihatan. Barang Lainnya yang namanya nggak dikenal dianggap seukuran tas, jadi cek lagi di `cek.jpg`.
-- **Rok pendek memang nyisain jarak ke sepatu**, karena itu tempat kakinya. Jangan dianggap salah.
+- **Barang kecil** (jam, gelang, lip oil, powerbank, topi, tumbler, sabun, deodoran, botol, creatine): dikecilin sesuai kata di namanya, tapi tetap kelihatan. Barang Lainnya yang namanya nggak dikenal dianggap seukuran tas, jadi cek lagi di `cek.jpg`.
+- **Rok dan celana pendek memang nyisain jarak ke sepatu**, karena itu tempat kakinya. Jangan dianggap salah.
 - **Kalau ada yang masih kegedean atau kekecilan** di tugas terjadwal: ganti barangnya dan sebut di laporan. Kalau pemilik lagi di chat, benerin aturannya.
 
 ## Bentuk konten.json

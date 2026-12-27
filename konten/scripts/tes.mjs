@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { bodyAt, chatTiming, gachaStep, inSafe, itemBox, PAGE, pageLayout, SAFE_SLIDE, wrap } from '../src/layout.js';
+import { shapeOf } from './photos.mjs';
 import { captionText, checkRequest, checkSpec, gachaPool, numbersOf, pickFormats } from './rules.mjs';
 import { isoDate, parseCsv, parseNumbers, table } from './sheet.mjs';
 
@@ -163,6 +164,34 @@ test('ukuran barang yang dipasangin ngikutin badan orang', () => {
   const page = { 1: { kind: 'Atasan', ...jacket }, 2: { kind: 'Lainnya', name: 'Powerbank', ratio: 1.4 }, 3: { kind: 'Tas', name: 'Tote', ratio: 0.9 }, 4: { kind: 'Lainnya', name: 'Tumbler', ratio: 0.3 } };
   const [first, ...rest] = pageLayout([1, 2, 3, 4], page).placed;
   for (const { number, w, h } of rest) assert.ok(Math.sqrt(w * h) < Math.sqrt(first.w * first.h), `${page[number].name} nggak lebih besar dari jaket`);
+});
+
+test('tali, belahan, dan pinggang miring nggak bikin ukurannya meleset', async () => {
+  const photo = (d) => Buffer.from(`<svg width="400" height="400"><path d="${d}"/></svg>`);
+  const { Atasan, Bawahan } = bodyAt(0);
+  const near = (value, want, text) => assert.ok(Math.abs(value - want) < 0.03, `${text}: ${value}`);
+
+  // Celana pendek dengan tali di atas pinggangnya.
+  const shorts = await shapeOf(photo('M195,0h10v28h-10z M90,28h220L390,400H220L200,250L180,400H10z'), 'Bawahan');
+  near(shorts.waist, 0.56, 'pinggang');
+  assert.ok(itemBox({ kind: 'Bawahan', ratio: 1, ...shorts }, Bawahan).height < 70 * Bawahan.cm, 'celana pendek nggak sepanjang celana panjang');
+
+  // Blouse dengan tali pinggang yang ngegantung sampai bawah.
+  const belted = await shapeOf(photo('M20,0H380V270H20z M150,270h90V400h-90z'), 'Atasan');
+  near(belted.hem, 0.67, 'ujung baju bertali');
+  near((itemBox({ kind: 'Atasan', name: 'Strap Blouse', ratio: 0.6, ...belted }, Atasan).height * belted.hem) / Atasan.cm, 62, 'badan baju bertali');
+
+  // Jaket dengan belahan depan, dan baju miring yang ujungnya nggak jelas.
+  near((await shapeOf(photo('M40,0H360V390H215L200,300L185,390H40z'), 'Atasan')).hem, 0.97, 'ujung jaket berbelahan');
+  assert.equal((await shapeOf(photo('M20,0H380V160L30,400H20z'), 'Atasan')).clean, false);
+
+  const outfit = { 1: { kind: 'Atasan', ratio: 1, hem: 0.98 }, 2: { kind: 'Bawahan', ratio: 1.44, waist: 0.51 }, 3: { kind: 'Sepatu', ratio: 1.5 }, 4: { kind: 'Aksesori', ratio: 1 }, 5: { kind: 'Aksesori', ratio: 1 } };
+  const labels = pageLayout([1, 2, 3, 4, 5], outfit).placed.map(({ label }) => label);
+  for (const [i, a] of labels.entries()) for (const b of labels.slice(i + 1)) assert.ok(Math.abs(a[0] - b[0]) > 110 || Math.abs(a[1] - b[1]) > 45, 'nomor di outfit nggak saling nabrak');
+
+  const page = { 1: { kind: 'Tas', name: 'Tote', ratio: 1 }, 2: { kind: 'Lainnya', name: 'Body Wash', ratio: 1 }, 3: { kind: 'Lainnya', name: 'Roll On Deodorant', ratio: 1 }, 4: { kind: 'Lainnya', name: 'Soft Flask', ratio: 1 } };
+  const [bag, wash, deodorant, flask] = pageLayout([1, 2, 3, 4], page).placed;
+  assert.ok(wash.w < bag.w * 0.85 && flask.w < bag.w * 0.85 && deodorant.w < wash.w, 'sabun dan botol lebih kecil dari tas');
 });
 
 test('semua barang dan nomor di carousel masuk area aman TikTok', () => {

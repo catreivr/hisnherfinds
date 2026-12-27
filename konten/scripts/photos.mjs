@@ -46,23 +46,36 @@ async function dropSpecks(png) {
   return sharp(data, { raw: { width: w, height: h, channels: 4 } }).trim({ threshold: 1 }).png().toBuffer();
 }
 
-/** Bentuk baju di foto: `hem` = letak ujung bawah badan baju (Atasan), `waist` = lebar pinggang (Bawahan). Lengan yang ngegantung lebih rendah dilewati. */
-export async function bodyShape(number, kind) {
+/**
+ * Bentuk baju di foto: `hem` = letak ujung bawah badan baju (Atasan), `waist` = lebar pinggang (Bawahan).
+ * Lengan dan tali yang ngegantung lebih rendah dilewati. `clean` = badannya berhenti jelas di `hem`, bukan makin miring.
+ */
+export async function shapeOf(photo, kind) {
   if (!['Atasan', 'Bawahan'].includes(kind)) return {};
-  const { data, info } = await sharp(await readFile(path(`public/${number}.webp`))).ensureAlpha().extractChannel(3).raw().toBuffer({ resolveWithObject: true });
+  const { data, info } = await sharp(photo).ensureAlpha().extractChannel(3).raw().toBuffer({ resolveWithObject: true });
+  /** Bagian terlebar yang nyambung di ketinggian `at`. Belahan depan di tengah baju dianggap nyambung. */
   const widest = (at) => {
     const start = Math.min(info.height - 1, Math.round(at * info.height)) * info.width;
-    let best = 0;
-    let run = 0;
-    for (const alpha of data.subarray(start, start + info.width)) {
-      run = alpha > 128 ? run + 1 : 0;
-      best = Math.max(best, run);
+    const row = data.subarray(start, start + info.width);
+    let [best, from, end] = [0, -1, -1];
+    for (let x = 0; x < row.length; x++) {
+      if (row[x] <= 128) continue;
+      const middle = (x + end) / 2 / info.width;
+      const slit = x - end < info.width * 0.12 && middle > 0.3 && middle < 0.7;
+      if (from < 0 || (x > end + 1 && !slit)) from = x;
+      end = x;
+      best = Math.max(best, end - from + 1);
     }
     return best / info.width;
   };
-  if (kind === 'Bawahan') return { waist: widest(0.05) };
-  return { hem: Array.from({ length: 51 }, (_, i) => 1 - i * 0.01).find((at) => widest(at) > 0.4) ?? 0.9 };
+  const steps = (from, count, step) => Array.from({ length: count }, (_, i) => from + i * step);
+  // Paling atas foto bisa cuma tali atau pinggang yang miring, jadi diambil baris pertama yang udah selebar pinggang.
+  if (kind === 'Bawahan') return { waist: widest(steps(0.05, 8, 0.01).find((at) => widest(at) > widest(0.15) * 0.7) ?? 0.05) };
+  const hem = steps(1, 51, -0.01).find((at) => widest(at) > 0.4) ?? 0.9;
+  return { hem, clean: widest(hem - 0.04) - widest(hem + 0.04) > 0.45 };
 }
+
+export const bodyShape = async (number, kind) => shapeOf(await readFile(path(`public/${number}.webp`)), kind);
 
 /** Simpan dua versi: polos buat chat dan carousel, dan stiker bertepi putih buat gacha. */
 export async function saveCutout(number, png) {
