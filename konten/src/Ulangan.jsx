@@ -1,7 +1,7 @@
 import { AbsoluteFill, Easing, interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { loadFont as loadPrint } from '@remotion/google-fonts/Tinos';
 import { sans } from './binder.jsx';
-import { COLOR, ease, INK, Numbers, Sound, Sticker, Stroke, Tag, Write } from './hisher.jsx';
+import { COLOR, ease, INK, Numbers, Sound, Stage, Sticker, Stroke, Tag, Write } from './hisher.jsx';
 import { fitSans, ulanganTiming } from './layout.js';
 
 const print = loadPrint('normal', { weights: ['400', '700'], subsets: ['latin'] }).fontFamily;
@@ -79,8 +79,9 @@ export const Ulangan = ({ title, topic, grade, questions, note, close }) => {
 
   return (
     <AbsoluteFill style={{ fontFamily: sans, color: INK, background: COLOR.her }}>
+      <Stage scale={0.9} from={[104, 156]} to={[100, 270]}>
       <div style={{ position: 'absolute', inset: 0, translate: `0px ${-camera + 7 * thud}px` }}>
-        <div style={{ position: 'absolute', left: 40, top: 96, width: 1000, height: end - 96, background: '#fffdf9', boxShadow: '0 14px 40px rgba(90,60,0,.28)' }} />
+        <div style={{ position: 'absolute', left: 40, top: 96, width: 1240, height: end - 96, background: '#fffdf9', boxShadow: '0 14px 40px rgba(90,60,0,.28)' }} />
 
         <div style={{ position: 'absolute', left: 40, width: 1000, top: 156, textAlign: 'center', fontFamily: print, fontWeight: 700, fontSize: 92, lineHeight: 1, letterSpacing: '-.02em' }}>{title}</div>
         <div style={{ position: 'absolute', left: 40, width: 1000, top: 268, textAlign: 'center', fontFamily: print, fontSize: 60, lineHeight: 1 }}>{topic}</div>
@@ -108,11 +109,12 @@ export const Ulangan = ({ title, topic, grade, questions, note, close }) => {
           </div>
         ))}
       </div>
+      </Stage>
 
       {frame >= cta && (
-        <div style={{ position: 'absolute', left: 84, top: 900, width: 830, padding: '70px 50px 76px', background: COLOR.her, boxShadow: '0 18px 34px rgba(60,40,0,.3)', rotate: `${-2.5 + (1 - sticky) * 14}deg`, translate: `0px ${(1 - sticky) * 900}px` }}>
+        <div style={{ position: 'absolute', left: 124, top: 900, width: 730, boxSizing: 'border-box', padding: '66px 48px 70px', background: COLOR.her, boxShadow: '0 18px 34px rgba(60,40,0,.3)', rotate: `${-2.5 + (1 - sticky) * 14}deg`, translate: `0px ${(1 - sticky) * 900}px` }}>
           {close.map((row) => (
-            <div key={row} style={{ fontWeight: 800, fontSize: fitSans(close, { max: 108, width: 730 }), lineHeight: 1.08, letterSpacing: '-.05em', whiteSpace: 'nowrap' }}>{row}</div>
+            <div key={row} style={{ fontWeight: 800, fontSize: fitSans(close, { max: 108, width: 634 }), lineHeight: 1.08, letterSpacing: '-.05em', whiteSpace: 'nowrap' }}>{row}</div>
           ))}
         </div>
       )}

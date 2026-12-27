@@ -1,7 +1,7 @@
 import { AbsoluteFill, Easing, Html5Audio, Img, interpolate, Sequence, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import { loadFont as loadHim } from '@remotion/google-fonts/NanumPenScript';
 import { loadFont as loadHer } from '@remotion/google-fonts/CaveatBrush';
-import { fit, fitSans, HIS_HER_TEXT, WHO } from './layout.js';
+import { fitSans, HIS_HER_TEXT, SAFE, WHO } from './layout.js';
 
 // Biru selalu berarti his, kuning selalu berarti her, sama seperti warna kotak di web.
 export const COLOR = { his: '#97c6f5', her: '#fdd24b' };
@@ -35,6 +35,11 @@ export const Territory = ({ share, side = false }) => {
   );
 };
 
+/** Kecilin isinya, lalu taruh titik `from` di gambar tepat di titik `to` di layar. Dipakai supaya semua barang masuk area aman. */
+export const Stage = ({ scale, from, to, children }) => (
+  <AbsoluteFill style={{ transformOrigin: '0 0', transform: `translate(${to[0] - from[0] * scale}px, ${to[1] - from[1] * scale}px) scale(${scale})` }}>{children}</AbsoluteFill>
+);
+
 /** Stiker barang, dipusatkan di (x, y). `plain` = tanpa tepi putih. */
 export const Sticker = ({ n, x, y, width, height, align = 'center', plain = false, style, children }) => (
   <div style={{ position: 'absolute', left: x - width / 2, top: y - height / 2, width, height, ...style }}>
@@ -55,11 +60,13 @@ export const Numbers = ({ numbers, at, background = '#fff' }) => {
   const { fps } = useVideoConfig();
   if (frame < at) return null;
   const up = spring({ frame: frame - at, fps, config: { damping: 16, stiffness: 150 } });
-  const list = `Nomornya: ${numbers.join(', ')}`;
+  const list = `Cari ${numbers.join(', ')}`;
+  const web = 'di hisnherfinds.vercel.app';
+  const width = SAFE.railRight - SAFE.left;
   return (
-    <div style={{ position: 'absolute', left: 48, right: 130, top: 1340, height: 176, borderRadius: 48, background, translate: `0px ${(1 - up) * 700}px`, padding: '0 42px', display: 'flex', flexDirection: 'column', justifyContent: 'center', color: INK }}>
-      <div style={{ fontWeight: 800, fontSize: fit([list], { max: 54, width: 800, em: 0.52 }), letterSpacing: '-.03em', lineHeight: 1.2 }}>{list}</div>
-      <div style={{ fontWeight: 500, fontSize: 44, letterSpacing: '-.02em', lineHeight: 1.3 }}>Cari di hisnherfinds.vercel.app</div>
+    <div style={{ position: 'absolute', left: SAFE.left, width, top: SAFE.bottom - 184, height: 180, boxSizing: 'border-box', borderRadius: 48, background, translate: `0px ${(1 - up) * 900}px`, padding: '0 42px', display: 'flex', flexDirection: 'column', justifyContent: 'center', color: INK }}>
+      <div style={{ fontWeight: 800, fontSize: fitSans([list], { max: 62, width: width - 84 }), letterSpacing: '-.05em', lineHeight: 1.2, whiteSpace: 'nowrap' }}>{list}</div>
+      <div style={{ fontWeight: 500, fontSize: fitSans([web], { max: 50, width: width - 84, weight: 500 }), letterSpacing: '-.03em', lineHeight: 1.3, whiteSpace: 'nowrap' }}>{web}</div>
     </div>
   );
 };
@@ -70,9 +77,9 @@ export const Speech = ({ at, who, rows, shout }) => {
   const { fps } = useVideoConfig();
   const pop = at ? spring({ frame: frame - at, fps, config: { damping: shout ? 8 : 14, stiffness: 230 } }) : 1;
   return (
-    <div key={at} style={{ position: 'absolute', left: 64, top: 150, transformOrigin: '0 40%', scale: String(0.82 + 0.18 * pop) }}>
-      {who && <span style={{ display: 'inline-block', background: INK, color: COLOR[who], borderRadius: 32, padding: '0 26px', fontWeight: 800, fontSize: 40, lineHeight: '60px', letterSpacing: '-.02em' }}>{WHO[who]}</span>}
-      <div style={{ marginTop: who ? 14 : 34, fontWeight: 800, fontSize: fitSans(rows, { ...HIS_HER_TEXT.line, ...(shout && { max: 190 }) }), lineHeight: 1.02, letterSpacing: '-.05em', whiteSpace: 'nowrap' }}>
+    <div key={at} style={{ position: 'absolute', left: SAFE.left, top: SAFE.top + 8, transformOrigin: '0 40%', scale: String(0.82 + 0.18 * pop) }}>
+      {who && <span style={{ display: 'inline-block', background: INK, color: COLOR[who], borderRadius: 32, padding: '0 26px', fontWeight: 800, fontSize: 40, lineHeight: '56px', letterSpacing: '-.02em' }}>{WHO[who]}</span>}
+      <div style={{ marginTop: who ? 12 : 0, fontWeight: 800, fontSize: fitSans(rows, { ...HIS_HER_TEXT.line, ...(shout && { max: 190 }) }), lineHeight: 1.02, letterSpacing: '-.05em', whiteSpace: 'nowrap' }}>
         {rows.map((row) => (
           <div key={row}>{row}</div>
         ))}

@@ -46,6 +46,24 @@ async function dropSpecks(png) {
   return sharp(data, { raw: { width: w, height: h, channels: 4 } }).trim({ threshold: 1 }).png().toBuffer();
 }
 
+/** Bentuk baju di foto: `hem` = letak ujung bawah badan baju (Atasan), `waist` = lebar pinggang (Bawahan). Lengan yang ngegantung lebih rendah dilewati. */
+export async function bodyShape(number, kind) {
+  if (!['Atasan', 'Bawahan'].includes(kind)) return {};
+  const { data, info } = await sharp(await readFile(path(`public/${number}.webp`))).ensureAlpha().extractChannel(3).raw().toBuffer({ resolveWithObject: true });
+  const widest = (at) => {
+    const start = Math.min(info.height - 1, Math.round(at * info.height)) * info.width;
+    let best = 0;
+    let run = 0;
+    for (const alpha of data.subarray(start, start + info.width)) {
+      run = alpha > 128 ? run + 1 : 0;
+      best = Math.max(best, run);
+    }
+    return best / info.width;
+  };
+  if (kind === 'Bawahan') return { waist: widest(0.05) };
+  return { hem: Array.from({ length: 51 }, (_, i) => 1 - i * 0.01).find((at) => widest(at) > 0.4) ?? 0.9 };
+}
+
 /** Simpan dua versi: polos buat chat dan carousel, dan stiker bertepi putih buat gacha. */
 export async function saveCutout(number, png) {
   const item = await dropSpecks(png);
@@ -84,7 +102,14 @@ export async function updatePhotos(products) {
 }
 
 /** Lembar kecil berisi beberapa gambar, buat dicek sekali lihat. */
-export async function contactSheet(images, output, { columns, width, height, background = '#2f5fe3' }) {
+/** Garis hijau di batas area aman TikTok, buat gambar yang dikecilin ke `width` x `height`. */
+function safeLine(area, width, height) {
+  const { left, right, top, bottom, rail, railRight } = area;
+  const corners = [[left, top], [right, top], [right, rail], [railRight, rail], [railRight, bottom], [left, bottom]];
+  return Buffer.from(`<svg width="${width}" height="${height}" viewBox="0 0 ${area.width} ${area.height}"><polygon points="${corners.join(' ')}" fill="none" stroke="#000" stroke-width="10"/><polygon points="${corners.join(' ')}" fill="none" stroke="#00e66e" stroke-width="5"/></svg>`);
+}
+
+export async function contactSheet(images, output, { columns, width, height, background = '#2f5fe3', safe }) {
   const layers = await Promise.all(
     images.map(async ({ input, label }, i) => {
       const left = (i % columns) * width;
@@ -93,6 +118,7 @@ export async function contactSheet(images, output, { columns, width, height, bac
       return [
         { input: text, left, top },
         { input: await sharp(input).resize(width - 10, height, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer(), left: left + 5, top: top + 30 },
+        ...(safe ? [{ input: safeLine(safe, width - 10, height), left: left + 5, top: top + 30 }] : []),
       ];
     }),
   );

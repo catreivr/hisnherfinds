@@ -1,6 +1,18 @@
 // Hitungan yang dipakai bareng oleh video, slide, dan pemeriksa isi. Tidak boleh ada React di sini.
 export const FPS = 30;
 
+/**
+ * Area video 1080 x 1920 yang tidak ketutup TikTok, diukur dari screenshot post asli di iPhone (27 Des 2026).
+ * Di sana kolom cari berhenti di 247, tombol kanan mulai di x 899 dan y 924, nama akun mulai di 1728,
+ * dan pinggir kiri kanan kepotong 50. Mulai `rail` ke bawah, isinya cuma boleh sampai `railRight`.
+ */
+export const SAFE = { width: 1080, height: 1920, left: 96, right: 984, top: 256, bottom: 1560, rail: 910, railRight: 885 };
+/** Slide 1080 x 1350 tampil utuh dan caption-nya di bawah gambar. Yang nutupin cuma tombol kanan, mulai di x 935 dan y 757. */
+export const SAFE_SLIDE = { width: 1080, height: 1350, left: 62, right: 1018, top: 84, bottom: 1266, rail: 745, railRight: 925 };
+
+/** Apakah kotak ini aman semua. */
+export const inSafe = ({ left, right, top, bottom }, area = SAFE) => left >= area.left && top >= area.top && bottom <= area.bottom && right <= (bottom > area.rail ? area.railRight : area.right);
+
 export const PALETTES = {
   cokelat: { cloth: null, base: '#2f5fe3', accent: '#ffd95e', ink: '#14183a', shadow: 'rgba(8,14,60,.35)' },
   hijau: { cloth: '#2f5a3c', base: '#0f7350', accent: '#ffd3e2', ink: '#0c2a20', shadow: 'rgba(3,30,20,.4)' },
@@ -93,21 +105,80 @@ export function gachaStep(length, seed) {
 }
 
 const FULL = { width: 860, height: 1330 };
+/** Tempat isi halaman carousel di slide. Posisi di bawah ini masih dalam kanvas 860 x 1330, sebelum dikecilin. */
+export const PAGE = { left: 196, top: 98, scale: 0.86 };
 const contain = (ratio, width, height) => (ratio > width / height ? { w: width, h: width / ratio } : { w: height * ratio, h: height });
+
+// Perkiraan ukuran asli barang dalam cm. Foto tokonya nggak punya skala, jadi tanpa ini jam bisa segede jaket.
+const REAL_NAME = [
+  [/\b(earrings?|anting|brooch|bros|pin|ring|cincin)\b/i, 6],
+  [/\b(watch|jam|bangle|bracelet|gelang|necklace|kalung|lip|powerbank|card|earphones?)\b/i, 12],
+  [/\b(claw|jedai|brush|sisir|fan|grip|gloves|headphones?|pouch)\b/i, 20],
+  [/\b(cap|hat|topi|beanie|tumbler|umbrella|payung)\b/i, 27],
+];
+const REAL_KIND = { Sepatu: 30, Tas: 42, Aksesori: 15, Lainnya: 42 };
+/** Besar barang dibanding atasan (1). Bedanya dihalusin supaya barang kecil tetap kelihatan. */
+const bulk = ({ name = '', kind }) => Math.min(1, ((REAL_NAME.find(([word]) => word.test(name))?.[1] ?? REAL_KIND[kind] ?? 62) / 62) ** 0.35);
+
+// Panjang badan baju dalam cm, dari kerah sampai ujung bawah. Lengan yang ngegantung lebih rendah nggak dihitung.
+const OUTER = /\b(jacket|jaket|outer|blazer|coat|beskap|hoodie|cardigan|parka)\b/i;
+const SHORT = /\b(top|tank|crop|cami)\b/i;
+/** Atasan pendek cuma yang lengannya nggak lewat ujung baju. "Top" yang lengannya panjang biasanya sweater atau kaos biasa. */
+const topCm = ({ name = '', category, hem = 0.9 } = {}) => (OUTER.test(name) ? 70 : SHORT.test(name) && hem > 0.93 ? 56 : 62) * (category === 'His' ? 1.06 : 1);
+const PANTS_CM = 102;
+const WAIST_CM = 35.5;
+
+/**
+ * Kotak pas buat satu barang, ukurannya disamain dengan aslinya. `box` = tempatnya, dipusatkan di (x, y).
+ * `box.cm` = berapa px buat 1 cm, dipakai barang yang dipasangin ke badan. `box.mass` = besar barang yang bukan baju.
+ * `item.hem` = letak ujung baju di foto, `item.waist` = lebar pinggang di foto. Dua-duanya diukur `bodyShape` di photos.mjs.
+ */
+export function itemBox(item, box) {
+  const full = item?.ratio ? contain(item.ratio, box.width, box.height) : { w: box.width, h: box.height };
+  let scale = 1;
+  let drop = 0;
+  if (box.mass && item) scale = (box.mass * bulk(item)) / Math.sqrt(full.w * full.h);
+  else if (box.cm && box.wear === 'Atasan') {
+    const hem = item?.hem ?? 0.9;
+    // Baju yang ujungnya miring atau berselendang dibatasin, supaya nggak dikira pendek banget lalu kegedean.
+    scale = (topCm(item) * box.cm) / Math.max(hem, 0.82) / full.h;
+    drop = (1 - hem) * full.h * Math.min(1, scale);
+  } else if (box.cm && item?.waist && full.h / (full.w * item.waist) < 2.2) {
+    // Rok dan celana pendek patokannya pinggang. Yang panjang dibiarin sepanjang kaki.
+    scale = (WAIST_CM * box.cm) / (full.w * item.waist);
+  }
+  const [width, height] = [full.w * Math.min(1, scale), full.h * Math.min(1, scale)];
+  const edge = (box.height - height) / 2;
+  return { ...box, width, height, y: box.y + (box.align === 'center bottom' ? edge + drop : box.align === 'center top' ? -edge : 0) };
+}
+
+/** Tempat atasan dan bawahan di badan. `hem` = letak ujung baju. Pinggang celana masuk 8 cm ke dalam baju. */
+export const wearAt = ({ x, hem, cm, width }) => ({
+  Atasan: { x, y: hem - 50 * cm, width, height: 100 * cm, align: 'center bottom', wear: 'Atasan', cm },
+  Bawahan: { x, y: hem + (PANTS_CM / 2 - 8) * cm, width, height: PANTS_CM * cm, align: 'center top', wear: 'Bawahan', cm },
+});
+
+/** Badan buat Dirombak dan His jadi hers, `x` = tengah badan. */
+export const bodyAt = (x) => ({
+  ...wearAt({ x, hem: 865, cm: 5.4, width: 470 }),
+  Sepatu: { x, y: 1426, width: 290, height: 138, mass: 235 },
+  // Di atas kerah, soalnya di situ kepalanya.
+  Topi: { x, y: 476, width: 190, height: 132 },
+});
 // Miring sedikit supaya terasa ditempel tangan, tapi tetap sama tiap kali dirender.
 const tilt = (number) => ((number * 37) % 7) - 3;
 
-// `top` / `bottom` = tepi yang dikunci, supaya atasan dan bawahan selalu ketemu di pinggang.
+const WORN = wearAt({ x: 430, hem: 502, cm: 6.5, width: 560 });
 const SLOTS = {
-  Bawahan: { x: 450, top: 377, width: 400, height: 690, label: 'right' },
+  Bawahan: { ...WORN.Bawahan, label: 'right' },
   Dress: { x: 450, y: 560, width: 440, height: 980, label: 'left' },
-  Atasan: { x: 445, bottom: 433, width: 470, height: 430, label: 'left' },
-  Sepatu: { x: 475, y: 1195, width: 330, height: 240, label: 'right' },
-  Tas: { x: 165, y: 800, width: 310, height: 430, label: 'below' },
+  Atasan: { ...WORN.Atasan, label: 'left' },
+  Sepatu: { x: 455, y: 1205, width: 330, height: 220, mass: 260, label: 'right' },
+  Tas: { x: 165, y: 800, width: 280, height: 360, label: 'below' },
 };
 const EXTRAS = [
-  { x: 768, y: 200, width: 170, height: 250, label: 'below' },
-  { x: 762, y: 610, width: 190, height: 300, label: 'below' },
+  { x: 782, y: 200, width: 136, height: 250, mass: 205, label: 'below' },
+  { x: 775, y: 640, width: 150, height: 250, mass: 205, label: 'below' },
 ];
 
 /** Satu halaman carousel: disusun jadi outfit kalau barangnya cocok, selain itu jadi kotak-kotak. */
@@ -122,8 +193,7 @@ export function pageLayout(numbers, items) {
     const order = Object.keys(SLOTS);
     const placed = numbers.map((number) => {
       const slot = SLOTS[items[number].kind] ?? EXTRAS[extras.indexOf(number)];
-      const { w, h } = contain(items[number].ratio, slot.width, slot.height);
-      const y = slot.y ?? (slot.top !== undefined ? slot.top + h / 2 : slot.bottom - h / 2);
+      const { width: w, height: h, y } = itemBox(items[number], slot);
       const label =
         slot.label === 'below' ? [slot.x, y + h / 2 + 36]
         : slot.label === 'left' ? [Math.max(60, slot.x - w / 2 - 50), y - h / 2 + 56]
@@ -135,26 +205,40 @@ export function pageLayout(numbers, items) {
   }
 
   const columns = numbers.length <= 6 ? (numbers.length <= 2 ? 1 : 2) : 3;
-  const rows = Math.ceil(numbers.length / columns);
-  const cell = { width: FULL.width / columns, height: FULL.height / rows };
+  const width = FULL.width / columns;
+  const biggest = Math.max(...numbers.map((number) => bulk(items[number])));
+  const size = (number) => bulk(items[number]) / biggest;
+  // Baris yang isinya baju dapat tempat lebih tinggi daripada baris barang kecil.
+  const rows = Array.from({ length: Math.ceil(numbers.length / columns) }, (_, i) => numbers.slice(i * columns, (i + 1) * columns));
+  const shares = rows.map((row) => Math.max(...row.map(size)));
+  const heights = shares.map((share) => (FULL.height * share) / shares.reduce((sum, value) => sum + value, 0));
+  // Di satu baris, barang yang aslinya lebih besar dapat kolom lebih lebar.
+  const cells = rows.map((row) => row.map((number) => (row.length * width * size(number)) / row.reduce((sum, other) => sum + size(other), 0)));
+  // Tiga kolom dibikin lebih sempit supaya kolom kanannya nggak kena tombol like.
+  const wide = (cell) => Math.min(cell * (columns > 2 ? 0.88 : 0.93), 520);
+  const side = Math.min(wide(Math.max(...cells.flat())), Math.max(...heights) - 110);
   return {
     kind: 'grid',
-    placed: numbers.map((number, i) => {
-      const row = Math.floor(i / columns);
-      const inRow = Math.min(columns, numbers.length - row * columns);
-      const x = FULL.width / 2 + ((i % columns) - (inRow - 1) / 2) * cell.width;
-      const { w, h } = contain(items[number].ratio, Math.min(cell.width * 0.84, 520), Math.min(cell.height - 110, 520));
-      const y = row * cell.height + (cell.height - 60) / 2;
-      return { number, x, y, w, h, r: tilt(number), label: [x, y + h / 2 + 36] };
-    }),
+    placed: rows.flatMap((row, r) =>
+      row.map((number, i) => {
+        const before = cells[r].slice(0, i).reduce((sum, value) => sum + value, 0);
+        const x = (FULL.width - row.length * width) / 2 + before + cells[r][i] / 2;
+        const room = { width: wide(cells[r][i]), height: Math.min(heights[r] - 110, 520) };
+        const full = contain(items[number].ratio, room.width, room.height);
+        const scale = Math.min(1, (side * size(number)) / Math.sqrt(full.w * full.h), (side * 1.05 * size(number)) / Math.max(full.w, full.h));
+        const [w, h] = [full.w * scale, full.h * scale];
+        const y = heights.slice(0, r).reduce((sum, value) => sum + value, 0) + (heights[r] - 60) / 2;
+        return { number, x, y, w, h, r: tilt(number), label: [x, y + h / 2 + 36] };
+      }),
+    ),
   };
 }
 
 /** Ukuran teks di video Isi Tas dan Dirombak. `min` = batas supaya masih enak dibaca di HP. */
 export const HIS_HER_TEXT = {
-  head: { max: 116, min: 76, width: 890, weight: 800 },
-  note: { max: 70, min: 50, width: 890, weight: 500 },
-  line: { max: 104, min: 72, width: 890, weight: 800 },
+  head: { max: 116, min: 75, width: 888, weight: 800 },
+  note: { max: 70, min: 49, width: 888, weight: 500 },
+  line: { max: 104, min: 71, width: 888, weight: 800 },
 };
 
 /** Isi tas: kapan tiap barang keluar, hitung mundur, lalu jawabannya. */
