@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import Dock from './components/Dock.jsx';
 import ProductCard from './components/ProductCard.jsx';
 import products from './data/products.json';
-import { filterProducts } from './lib/search.js';
+import { filterProducts, latestProducts } from './lib/search.js';
 
 const TITLES = { all: 'Semua produk', Her: 'Her', His: 'His' };
 
@@ -12,7 +12,7 @@ export default function App() {
   const catalog = useRef(null);
   const results = useMemo(() => filterProducts(products, { category, query }), [category, query]);
   const title = !query.trim() ? TITLES[category] : category === 'all' ? 'Hasil pencarian' : `Hasil di ${category}`;
-  const latest = useMemo(() => filterProducts(products, { category, query: '' }).slice(-10).reverse(), [category]);
+  const latest = useMemo(() => latestProducts(products, category), [category]);
 
   // Hasil baru selalu dibaca dari atas, sejauh apa pun orang sudah scroll.
   const showFromTop = () => requestAnimationFrame(() => {

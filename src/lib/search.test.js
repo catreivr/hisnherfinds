@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { filterProducts } from './search.js';
+import { filterProducts, latestProducts } from './search.js';
 
 const products = [
   { number: 1, name: 'Arrow Bag', category: 'Her' },
@@ -16,6 +16,13 @@ test('kategori ikut menampilkan Both, tanpa kategori cuma di Semua', () => {
   expect(find('')).toHaveLength(7);
   expect(find('', 'Her')).toEqual([1, 3, 4, 5]);
   expect(find('', 'His')).toEqual([2, 4, 14]);
+});
+
+test('barang baru di Her dan His cuma punyanya sendiri, di Semua campur', () => {
+  const latest = (category, count) => latestProducts(products, category, count).map((p) => p.number);
+  expect(latest('Her')).toEqual([5, 3, 1]);
+  expect(latest('His')).toEqual([14, 2]);
+  expect(latest('all', 4)).toEqual([14, 6, 5, 4]);
 });
 
 test('nomor dicocokkan persis', () => {
