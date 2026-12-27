@@ -112,8 +112,8 @@ const contain = (ratio, width, height) => (ratio > width / height ? { w: width, 
 // Perkiraan ukuran asli barang dalam cm. Foto tokonya nggak punya skala, jadi tanpa ini jam bisa segede jaket.
 const REAL_NAME = [
   [/\b(earrings?|anting|brooch|bros|pin|ring|cincin)\b/i, 6],
-  [/\b(watch|jam|bangle|bracelet|gelang|necklace|kalung|lip|powerbank|card|earphones?)\b/i, 12],
-  [/\b(claw|jedai|brush|sisir|fan|grip|gloves|headphones?|pouch)\b/i, 20],
+  [/\b(watch|jam|bangle|bracelet|gelang|necklace|kalung|lip|powerbank|card|earphones?|deodorant|deodoran|roll on)\b/i, 12],
+  [/\b(claw|jedai|brush|sisir|fan|grip|gloves|headphones?|pouch|wash|sabun|soap|shampoo|serum|sunscreen|creatine|flask|botol|bottle)\b/i, 20],
   [/\b(cap|hat|topi|beanie|tumbler|umbrella|payung)\b/i, 27],
 ];
 const REAL_KIND = { Sepatu: 30, Tas: 42, Aksesori: 15, Lainnya: 42 };
@@ -123,6 +123,7 @@ const bulk = ({ name = '', kind }) => Math.min(1, ((REAL_NAME.find(([word]) => w
 // Panjang badan baju dalam cm, dari kerah sampai ujung bawah. Lengan yang ngegantung lebih rendah nggak dihitung.
 const OUTER = /\b(jacket|jaket|outer|blazer|coat|beskap|hoodie|cardigan|parka)\b/i;
 const SHORT = /\b(top|tank|crop|cami)\b/i;
+const DRAPED = /\b(cape|shawl|poncho|selendang|syal)\b/i;
 /** Atasan pendek cuma yang lengannya nggak lewat ujung baju. "Top" yang lengannya panjang biasanya sweater atau kaos biasa. */
 const topCm = ({ name = '', category, hem = 0.9 } = {}) => (OUTER.test(name) ? 70 : SHORT.test(name) && hem > 0.93 ? 56 : 62) * (category === 'His' ? 1.06 : 1);
 const PANTS_CM = 102;
@@ -131,7 +132,7 @@ const WAIST_CM = 35.5;
 /**
  * Kotak pas buat satu barang, ukurannya disamain dengan aslinya. `box` = tempatnya, dipusatkan di (x, y).
  * `box.cm` = berapa px buat 1 cm, dipakai barang yang dipasangin ke badan. `box.mass` = besar barang yang bukan baju.
- * `item.hem` = letak ujung baju di foto, `item.waist` = lebar pinggang di foto. Dua-duanya diukur `bodyShape` di photos.mjs.
+ * `item.hem` = letak ujung baju di foto, `item.clean` = ujungnya jelas, `item.waist` = lebar pinggang di foto. Semua diukur `bodyShape` di photos.mjs.
  */
 export function itemBox(item, box) {
   const full = item?.ratio ? contain(item.ratio, box.width, box.height) : { w: box.width, h: box.height };
@@ -141,7 +142,8 @@ export function itemBox(item, box) {
   else if (box.cm && box.wear === 'Atasan') {
     const hem = item?.hem ?? 0.9;
     // Baju yang ujungnya miring atau berselendang dibatasin, supaya nggak dikira pendek banget lalu kegedean.
-    scale = (topCm(item) * box.cm) / Math.max(hem, 0.82) / full.h;
+    const body = item?.clean && !DRAPED.test(item.name) ? hem : Math.max(hem, 0.82);
+    scale = (topCm(item) * box.cm) / body / full.h;
     drop = (1 - hem) * full.h * Math.min(1, scale);
   } else if (box.cm && item?.waist && full.h / (full.w * item.waist) < 2.2) {
     // Rok dan celana pendek patokannya pinggang. Yang panjang dibiarin sepanjang kaki.
@@ -194,8 +196,9 @@ export function pageLayout(numbers, items) {
     const placed = numbers.map((number) => {
       const slot = SLOTS[items[number].kind] ?? EXTRAS[extras.indexOf(number)];
       const { width: w, height: h, y } = itemBox(items[number], slot);
+      // Celana pendek yang lebar nomornya di bawah, supaya nggak nabrak nomor barang kecil di kanannya.
       const label =
-        slot.label === 'below' ? [slot.x, y + h / 2 + 36]
+        slot.label === 'below' || (slot.wear === 'Bawahan' && h < 500 && slot.x + w / 2 > 638) ? [slot.x, y + h / 2 + 36]
         : slot.label === 'left' ? [Math.max(60, slot.x - w / 2 - 50), y - h / 2 + 56]
         : [slot.x + w / 2 + 52, y + Math.min(h / 2, 200) - 20];
       return { number, x: slot.x, y, w, h, r: tilt(number) * (h > 500 ? 0.3 : 1), label, order: order.indexOf(items[number].kind) };
