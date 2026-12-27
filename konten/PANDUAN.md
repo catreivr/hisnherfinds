@@ -10,7 +10,7 @@ Semua perintah dijalankan dari folder `konten/`.
 2. **Kerjain permintaan** dulu, dari baris paling atas, maksimal 3 sekali jalan. Baris yang ditandai `GAGAL` langsung ditulis Gagal di sheet, tanpa render.
 3. **Bikin pilihan sendiri** sebanyak yang ditulis di ringkasan. Kalau angkanya 0, lewati.
 4. **Tiap konten:** tulis `hasil/<folder>/konten.json`, cek dengan `node scripts/make.mjs <folder> --cek`, benerin sampai lolos, lalu render dengan `node scripts/make.mjs <folder>` (video 2 sampai 5 menit, jalanin di background, paling banyak dua sekaligus).
-5. **Lihat `cek.jpg`** sebelum bilang jadi. Yang dicek: barang kepotong, teks tabrakan, teks susah dibaca, kombinasi yang aneh. Kalau ada yang salah, benerin lalu render ulang.
+5. **Lihat `cek.jpg`** sebelum bilang jadi. Yang dicek: barang kepotong, teks tabrakan, teks susah dibaca, kombinasi yang aneh, **ukuran barang yang nggak masuk akal di badan** (lihat Proporsi barang), dan **semua teks, nomor, dan barang ada di dalam garis hijau** (area aman TikTok). Garisnya cuma ada di `cek.jpg`, nggak ikut di hasil. Kalau ada yang salah, benerin lalu render ulang.
 6. **Catat di tab Konten** begitu satu konten selesai, jangan ditumpuk di akhir.
 7. **Tutup dengan laporan pendek:** konten apa yang siap, mana yang gagal dan kenapa.
 
@@ -55,6 +55,29 @@ Tiap hari dua video dan satu Carousel. Videonya biasanya Chat dan Gacha. Sesekal
 - **Jangan** ngejek badan, bikin penonton minder, bawa merek lain sebagai pembanding, atau pura-pura jadi testimoni pembeli.
 - **Emoji** nggak dipakai di video dan slide. Di caption boleh satu.
 - **Hashtag** 2 sampai 5, yang nyambung sama isinya.
+
+## Area aman TikTok
+
+Pinggir layar ketutup tulisan dan tombol TikTok. Jadi di video 1080 x 1920, teks, nomor, dan barang cuma boleh ada di sini:
+
+- **Atas:** mulai 256 px, di atasnya ada kolom cari atau tab "For You".
+- **Bawah:** sampai 1560 px, di bawahnya ada nama akun dan caption.
+- **Kiri dan kanan:** 96 px dari pinggir, karena di iPhone pinggirnya kepotong sekitar 50 px.
+- **Mulai 910 px ke bawah:** sisi kanan cuma sampai 885 px, sisanya tombol like dan komen.
+
+Slide Carousel (1080 x 1350) tampil utuh dan caption-nya di bawah gambar. Yang nutupin cuma tombol kanan: mulai 745 px ke bawah, isinya sampai 925 px.
+
+Angkanya diukur dari screenshot post asli di iPhone pemilik akun (27 Desember 2026), disimpan di `SAFE` dan `SAFE_SLIDE` di `src/layout.js`. Posisi semua format udah ngikutin itu, jadi nggak perlu diatur lagi di `konten.json`. Yang boleh keluar cuma latar, gerakan masuk atau keluar layar, dan kertas binder. Kalau ada isi yang keluar garis hijau, jangan dianggap siap: pendekin teksnya atau ganti barangnya, lalu sebut di laporan.
+
+## Proporsi barang
+
+Foto toko nggak punya skala, jadi ukuran tiap barang diatur otomatis supaya kayak dipakai orang beneran. Aturannya ada di `itemBox` dan `wearAt` di `src/layout.js`, dan nggak perlu diisi di `konten.json`.
+
+- **Outfit yang dipasangin** (Gacha, Dirombak, Carousel outfit) pakai skala cm yang sama: celana panjang 102 cm, jaket, blazer, outer, dan beskap 70 cm, "Top" tanpa lengan atau berlengan pendek 56 cm, atasan lain 62 cm. Barang His ditambah 6%. Yang diukur badan bajunya, bukan lengannya. Pinggang rok dan celana pendek 35 cm, dan tas setinggi pinggul.
+- **Jenis atasan dibaca dari namanya.** Jaket yang namanya nggak ada kata jacket, jaket, outer, blazer, coat, beskap, hoodie, cardigan, atau parka bakal kekecilan. Kalau ketemu, sebut di laporan.
+- **Barang kecil** (jam, gelang, lip oil, powerbank, topi, tumbler): dikecilin sesuai kata di namanya, tapi tetap kelihatan. Barang Lainnya yang namanya nggak dikenal dianggap seukuran tas, jadi cek lagi di `cek.jpg`.
+- **Rok pendek memang nyisain jarak ke sepatu**, karena itu tempat kakinya. Jangan dianggap salah.
+- **Kalau ada yang masih kegedean atau kekecilan** di tugas terjadwal: ganti barangnya dan sebut di laporan. Kalau pemilik lagi di chat, benerin aturannya.
 
 ## Bentuk konten.json
 
@@ -114,7 +137,7 @@ Barang diacak 15 detik, penonton pause buat dapat outfit. Barang yang diacak dip
 
 ### Carousel
 
-Slide judul, 1–3 halaman barang, lalu slide cara cari nomor.
+Slide judul, 1–3 halaman barang, lalu slide cara cari nomor. Ukurannya 1080 x 1350.
 
 ```json
 {

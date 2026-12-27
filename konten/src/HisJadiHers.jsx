@@ -1,17 +1,18 @@
 import { AbsoluteFill, Easing, interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { sans } from './binder.jsx';
-import { clamp, ease, INK, Numbers, PEN, Sound, Speech, Sticker, Stroke, Tag, Territory } from './hisher.jsx';
-import { hisHersTiming, wrap } from './layout.js';
+import { clamp, ease, INK, Numbers, PEN, Sound, Speech, Stage, Sticker, Stroke, Tag, Territory } from './hisher.jsx';
+import { bodyAt, hisHersTiming, itemBox, wrap } from './layout.js';
 
 const HERO = { x: 490, y: 770, width: 620, height: 560 };
 // Outfit di akhir: barang dia ditambah celana dan sepatu her.
+const { Atasan, Bawahan, Sepatu, Topi } = bodyAt(500);
 const BODY = {
-  Tas: { x: 196, y: 940, width: 250, height: 430, tag: [196, 1176] },
-  Bawahan: { x: 500, y: 1130, width: 420, height: 540, tag: [716, 1230] },
-  Sepatu: { x: 500, y: 1440, width: 310, height: 140, tag: [722, 1440] },
-  Atasan: { x: 500, y: 705, width: 430, height: 480, align: 'center bottom', tag: [752, 640] },
-  Topi: { x: 500, y: 502, width: 214, height: 150, tag: [690, 486] },
-  Lainnya: { x: 850, y: 990, width: 150, height: 330, tag: [850, 1176] },
+  Tas: { x: 196, y: 1000, width: 240, height: 306, tag: [196, 1186] },
+  Bawahan: { ...Bawahan, tag: [716, 1240] },
+  Sepatu: { ...Sepatu, tag: [722, 1440] },
+  Atasan: { ...Atasan, tag: [776, 640] },
+  Topi: { ...Topi, tag: [690, 486] },
+  Lainnya: { x: 820, y: 1000, width: 110, height: 190, tag: [820, 1126] },
 };
 const SIZE = 400;
 
@@ -86,23 +87,24 @@ export const HisJadiHers = ({ title, steals, base, ready, asked, excuse, close }
       <Territory side share={Math.min(1, Math.max(0, share))} />
 
       {stealing && (
-        <>
-          <Sticker n={steal.n} {...HERO} x={HERO.x - 1100 * (1 - enter) + 1150 * leave} style={{ rotate: `${-14 * (1 - enter) + 16 * tug + 24 * leave}deg`, scale: String(1 + 0.07 * tug) }} />
-          <Tag x={858} y={1010} size={56} scale={Math.min(1, enter) * (1 - leave)}>
+        <Stage scale={0.96} from={[64, 1480]} to={[96, 1530]}>
+          <Sticker n={steal.n} {...HERO} x={HERO.x - 1400 * (1 - enter) + 1500 * leave} style={{ rotate: `${-14 * (1 - enter) + 16 * tug + 24 * leave}deg`, scale: String(1 + 0.07 * tug) }} />
+          <Tag x={820} y={1010} size={58} scale={Math.min(1, enter) * (1 - leave)}>
             {steal.n}
           </Tag>
           <Word editAt={beat.edit} />
-        </>
+        </Stage>
       )}
 
       {!stealing && (
-        <AbsoluteFill style={{ transformOrigin: settle ? '540px 450px' : '760px 640px', scale: String(1 - 0.17 * settle + 0.5 * zoom) }}>
+        <Stage scale={0.9 - 0.14 * settle} from={[498, 1510]} to={[490, 1546 - 184 * settle]}>
+        <AbsoluteFill style={{ transformOrigin: '760px 640px', scale: String(1 + 0.5 * zoom) }}>
           {Object.entries(base).map(([slot, n]) => {
             const { tag, ...box } = BODY[slot];
             return (
               <AbsoluteFill key={slot}>
-                <Sticker n={n} {...box} />
-                <Tag x={tag[0]} y={tag[1]}>
+                <Sticker n={n} {...itemBox(undefined, box)} />
+                <Tag x={tag[0]} y={tag[1]} size={48}>
                   {n}
                 </Tag>
               </AbsoluteFill>
@@ -114,8 +116,8 @@ export const HisJadiHers = ({ title, steals, base, ready, asked, excuse, close }
             return (
               frame >= dropAt(i) && (
                 <AbsoluteFill key={n}>
-                  <Sticker n={n} {...box} style={{ translate: `0px ${-900 * (1 - down)}px`, rotate: `${(1 - down) * (i % 2 ? 24 : -24)}deg` }} />
-                  <Tag x={tag[0]} y={tag[1]} scale={Math.min(1.1, drop(dropAt(i) + 6))}>
+                  <Sticker n={n} {...itemBox(undefined, box)} style={{ translate: `0px ${-900 * (1 - down)}px`, rotate: `${(1 - down) * (i % 2 ? 24 : -24)}deg` }} />
+                  <Tag x={tag[0]} y={tag[1]} size={48} scale={Math.min(1.1, drop(dropAt(i) + 6))}>
                     <Mine n={n} />
                   </Tag>
                 </AbsoluteFill>
@@ -123,6 +125,7 @@ export const HisJadiHers = ({ title, steals, base, ready, asked, excuse, close }
             );
           })}
         </AbsoluteFill>
+        </Stage>
       )}
 
       <Speech {...line} />

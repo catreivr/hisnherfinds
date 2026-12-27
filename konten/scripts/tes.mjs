@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { chatTiming, gachaStep, pageLayout, wrap } from '../src/layout.js';
+import { bodyAt, chatTiming, gachaStep, inSafe, itemBox, PAGE, pageLayout, SAFE_SLIDE, wrap } from '../src/layout.js';
 import { captionText, checkRequest, checkSpec, gachaPool, numbersOf, pickFormats } from './rules.mjs';
 import { isoDate, parseCsv, parseNumbers, table } from './sheet.mjs';
 
@@ -139,8 +139,42 @@ test('halaman carousel: outfit kalau cocok, selain itu kotak', () => {
   assert.equal(pageLayout([1, 4, 7, 10], items).kind, 'outfit');
   assert.equal(pageLayout([1, 2, 4], items).kind, 'grid');
   assert.equal(numbersOf(carousel).length, 4);
-  for (let count = 2; count <= 9; count++) for (const { x, y, w, h } of pageLayout(Object.keys(items).slice(0, count).map(Number), { ...items }).placed) {
-    assert.ok(x - w / 2 >= 0 && x + w / 2 <= 860 && y - h / 2 >= 0 && y + h / 2 <= 1330);
+});
+
+test('ukuran barang yang dipasangin ngikutin badan orang', () => {
+  const { Atasan, Bawahan } = bodyAt(0);
+  const length = (item) => itemBox({ kind: 'Atasan', category: 'Her', ...item }, Atasan).height * item.hem;
+  const jacket = { name: 'Lucky Jacket', ratio: 1.07, hem: 0.89 };
+  const tank = { name: 'Sport Top', ratio: 0.64, hem: 0.98 };
+  assert.ok(length(jacket) > length(tank) * 1.2, 'badan jaket lebih panjang dari tanktop');
+  assert.ok(Math.abs(length(jacket) - length({ ...jacket, hem: 0.98 })) < 1, 'lengan yang ngegantung nggak bikin jaket mengecil');
+
+  const pants = itemBox({ kind: 'Bawahan', ratio: 0.53, waist: 0.71 }, Bawahan);
+  const skirt = itemBox({ kind: 'Bawahan', ratio: 0.99, waist: 0.68 }, Bawahan);
+  assert.ok(pants.height > length(jacket) * 1.4, 'celana panjang lebih panjang dari jaket');
+  assert.ok(skirt.height < pants.height * 0.55, 'rok pendek nggak sepanjang celana');
+  assert.ok(Math.abs(pants.y - pants.height / 2 - (skirt.y - skirt.height / 2)) < 1, 'pinggangnya di tempat yang sama');
+  // Ujung baju selalu jatuh di bawah pinggang celana, jadi nggak ada celah.
+  for (const item of [jacket, tank]) {
+    const top = itemBox({ kind: 'Atasan', ...item }, Atasan);
+    assert.ok(top.y - top.height / 2 + top.height * item.hem > pants.y - pants.height / 2 + 20);
+  }
+
+  const page = { 1: { kind: 'Atasan', ...jacket }, 2: { kind: 'Lainnya', name: 'Powerbank', ratio: 1.4 }, 3: { kind: 'Tas', name: 'Tote', ratio: 0.9 }, 4: { kind: 'Lainnya', name: 'Tumbler', ratio: 0.3 } };
+  const [first, ...rest] = pageLayout([1, 2, 3, 4], page).placed;
+  for (const { number, w, h } of rest) assert.ok(Math.sqrt(w * h) < Math.sqrt(first.w * first.h), `${page[number].name} nggak lebih besar dari jaket`);
+});
+
+test('semua barang dan nomor di carousel masuk area aman TikTok', () => {
+  const onSlide = ([left, top, right, bottom]) => ({ left: PAGE.left + left * PAGE.scale, top: PAGE.top + top * PAGE.scale, right: PAGE.left + right * PAGE.scale, bottom: PAGE.top + bottom * PAGE.scale });
+  // Rasio dibikin ekstrem juga, supaya barang yang panjang atau lebar banget tetap aman.
+  const kinds = [['Atasan', 'Bawahan', 'Sepatu', 'Tas', 'Aksesori', 'Aksesori'], ['Dress', 'Sepatu', 'Tas', 'Aksesori', 'Lainnya'], ...Array.from({ length: 8 }, (_, i) => Array(i + 2).fill('Aksesori'))];
+  for (const ratio of [0.2, 0.6, 1, 1.6, 4]) for (const list of kinds) {
+    const page = Object.fromEntries(list.map((kind, i) => [i + 10, { kind, ratio }]));
+    for (const { number, x, y, w, h, label } of pageLayout(Object.keys(page).map(Number), page).placed) {
+      assert.ok(inSafe(onSlide([x - w / 2, y - h / 2, x + w / 2, y + h / 2]), SAFE_SLIDE), `${page[number].kind} rasio ${ratio} keluar`);
+      assert.ok(inSafe(onSlide([label[0] - 48, label[1] - 22, label[0] + 48, label[1] + 22]), SAFE_SLIDE), `nomor ${page[number].kind} rasio ${ratio} keluar`);
+    }
   }
 });
 

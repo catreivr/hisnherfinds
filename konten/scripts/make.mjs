@@ -10,7 +10,8 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { bundle } from '@remotion/bundler';
 import { ensureBrowser, renderMedia, renderStill, selectComposition } from '@remotion/renderer';
-import { contactSheet } from './photos.mjs';
+import { SAFE, SAFE_SLIDE } from '../src/layout.js';
+import { bodyShape, contactSheet } from './photos.mjs';
 import { captionText, checkSpec, gachaPool, GACHA_KINDS, isBrooch, numbersOf } from './rules.mjs';
 import { localDate } from './sheet.mjs';
 
@@ -48,9 +49,21 @@ async function writeTexts() {
   if (spec.postTitle) await writeFile(path(`hasil/${folder}/judul.txt`), `${spec.postTitle.trim()}\n`);
 }
 
+/** Data barang yang dibutuhin buat ngatur ukurannya. */
+const sized = async (list) =>
+  Object.fromEntries(
+    await Promise.all(
+      list.map(async (number) => {
+        const { name, category, kind, ratio } = items[number];
+        return [number, { name, category, kind, ratio, ...(await bodyShape(number, kind)) }];
+      }),
+    ),
+  );
+
 const PROPS = {
   Chat: () => ({ title: spec.title, messages: spec.messages, owner: spec.owner ?? 'her', ending: spec.ending ?? 'typing', palette: spec.palette, numbers }),
-  Gacha: () => ({
+  Gacha: async () => ({
+    items: await sized(GACHA_KINDS[spec.category].flatMap((kind) => gachaPool(items, spec.category, kind))),
     texts: spec.texts,
     palette: spec.palette,
     seed: [...folder].reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) % 9973, 7),
@@ -59,9 +72,9 @@ const PROPS = {
       return { kind, pool, final: spec.finals.find((number) => pool.includes(number)) };
     }),
   }),
-  'Isi Tas': () => ({ title: spec.title, owner: spec.owner, bag: spec.bag, items: spec.items.map((item) => ({ ...item, ratio: items[item.n].ratio })), answer: spec.answer, punch: spec.punch, close: spec.close }),
-  Dirombak: () => ({ title: spec.title, before: spec.before, after: spec.after, brooch: isBrooch(items[spec.after.Aksesori]), lines: spec.lines }),
-  Carousel: () => ({ title: spec.title, pages: spec.pages, palette: spec.palette, example: spec.example ?? numbers[0], items: Object.fromEntries(numbers.map((number) => [number, items[number]])) }),
+  'Isi Tas': () => ({ title: spec.title, owner: spec.owner, bag: spec.bag, items: spec.items.map((item) => ({ ...item, name: items[item.n].name, kind: items[item.n].kind, ratio: items[item.n].ratio })), answer: spec.answer, punch: spec.punch, close: spec.close }),
+  Dirombak: async () => ({ items: await sized(numbers), title: spec.title, before: spec.before, after: spec.after, brooch: isBrooch(items[spec.after.Aksesori]), lines: spec.lines }),
+  Carousel: async () => ({ title: spec.title, pages: spec.pages, palette: spec.palette, example: spec.example ?? numbers[0], items: await sized(numbers) }),
 };
 
 /** Pakai Chrome milik Playwright kalau ada, selain itu Remotion mengunduh punya sendiri. */
@@ -90,7 +103,7 @@ async function render() {
   const browserExecutable = findBrowser();
   if (!browserExecutable) await ensureBrowser();
   const serveUrl = await bundle({ entryPoint: path('src/index.jsx'), publicDir: path('public'), outDir: join(work, 'bundle') });
-  const inputProps = PROPS[spec.format]();
+  const inputProps = await PROPS[spec.format]();
   const common = { serveUrl, inputProps, browserExecutable, port: await freePort() };
 
   if (spec.format === 'Carousel') {
@@ -101,7 +114,7 @@ async function render() {
       await renderStill({ ...common, inputProps: { ...inputProps, page }, composition: { ...composition, props: { ...inputProps, page } }, output, imageFormat: 'png' });
       files.push(output);
     }
-    await contactSheet(files.map((input, i) => ({ input, label: `slide ${i + 1}` })), join(work, 'cek.jpg'), { columns: Math.min(files.length, 3), width: 560, height: 700, background: '#444' });
+    await contactSheet(files.map((input, i) => ({ input, label: `slide ${i + 1}` })), join(work, 'cek.jpg'), { columns: Math.min(files.length, 3), width: 560, height: 700, background: '#444', safe: SAFE_SLIDE });
     return [...files, join(work, 'cek.jpg')];
   }
 
@@ -120,7 +133,7 @@ async function render() {
   const seconds = composition.durationInFrames / composition.fps;
   await run(process.execPath, [cli, 'ffmpeg', '-v', 'error', '-i', output, '-r', String(shots / seconds), '-vf', 'scale=324:576', join(work, 'cek-%02d.jpg')], { cwd: path('') });
   const frames = (await readdir(work)).filter((name) => /^cek-\d+\.jpg$/.test(name)).sort();
-  await contactSheet(frames.map((name, i) => ({ input: join(work, name), label: `${((i * seconds) / (frames.length - 1)).toFixed(1)} dtk` })), join(work, 'cek.jpg'), { columns: 6, width: 270, height: 470, background: '#444' });
+  await contactSheet(frames.map((name, i) => ({ input: join(work, name), label: `${((i * seconds) / (frames.length - 1)).toFixed(1)} dtk` })), join(work, 'cek.jpg'), { columns: 6, width: 270, height: 462, background: '#444', safe: SAFE });
   console.log(`Durasi ${seconds.toFixed(1)} detik.`);
   return [output, join(work, 'cek.jpg')];
 }
