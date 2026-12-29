@@ -114,12 +114,12 @@ export const Cover = ({ size, title = ['Kalau tiba-tiba', 'diajak dinner'], styl
 
 const CARD = { Her: '#fdf0d3', His: '#dcebf9', Both: '#dff0dc' };
 
-/** Cara cari produknya di web: ketik nomor, produknya muncul. */
-export const FindIt = ({ number = 74, name = 'Off Shoulder Top', category = 'Her', typed = String(number), caret = true, found = 1, style }) => (
+/** Cara cari barangnya: ketik Kode Produk di Shopee, atau nomornya di web. Di bawahnya barang yang muncul. */
+export const FindIt = ({ number = 74, name = 'Off Shoulder Top', category = 'Her', code, typed = code ?? String(number), caret = true, found = 1, style }) => (
   <div style={{ position: 'absolute', width: 780, display: 'flex', flexDirection: 'column', alignItems: 'center', color: INK, ...style }}>
-    <div style={{ fontFamily: serif, fontSize: 104, lineHeight: 1, letterSpacing: '-.02em' }}>Ketik nomornya di</div>
-    <div style={{ fontFamily: serif, fontStyle: 'italic', fontSize: 92, lineHeight: 1.25, letterSpacing: '-.02em' }}>hisnherfinds.vercel.app</div>
-    <div style={{ marginTop: 50, width: 560, height: 124, borderRadius: 62, background: '#fff', boxShadow: '0 2px 4px rgba(40,20,10,.12), 0 18px 40px rgba(40,20,10,.18)', display: 'flex', alignItems: 'center', gap: 26, paddingLeft: 42, boxSizing: 'border-box' }}>
+    <div style={{ fontFamily: serif, fontSize: 104, lineHeight: 1, letterSpacing: '-.02em' }}>{code ? 'Ketik kodenya di' : 'Ketik nomornya di'}</div>
+    <div style={{ fontFamily: serif, fontStyle: 'italic', fontSize: 92, lineHeight: 1.25, letterSpacing: '-.02em' }}>{code ? 'pencarian Shopee' : 'hisnherfinds.vercel.app'}</div>
+    <div style={{ marginTop: code ? 40 : 50, width: code ? 640 : 560, height: 124, borderRadius: 62, background: '#fff', boxShadow: '0 2px 4px rgba(40,20,10,.12), 0 18px 40px rgba(40,20,10,.18)', display: 'flex', alignItems: 'center', gap: 26, paddingLeft: 42, boxSizing: 'border-box' }}>
       <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke={INK} strokeWidth="2.4" strokeLinecap="round">
         <circle cx="10.5" cy="10.5" r="6.5" />
         <path d="m15.5 15.5 5 5" />
@@ -134,5 +134,12 @@ export const FindIt = ({ number = 74, name = 'Off Shoulder Top', category = 'Her
       </div>
       <div style={{ fontFamily: sans, fontWeight: 500, fontSize: 40, marginTop: 18, paddingLeft: 12 }}>{name}</div>
     </div>
+    {code && (
+      <div style={{ marginTop: 34, fontFamily: sans, fontWeight: 500, fontSize: 38, lineHeight: 1.3, textAlign: 'center', letterSpacing: '-.02em' }}>
+        Belum ada kodenya? Cari nomornya
+        <br />
+        di hisnherfinds.vercel.app
+      </div>
+    )}
   </div>
 );

@@ -1,11 +1,12 @@
 import { Composition, registerRoot, Still } from 'remotion';
 import { Slide } from './Carousel.jsx';
 import { ChatHisHer } from './ChatHisHer.jsx';
+import { CowokCewek } from './CowokCewek.jsx';
 import { Dirombak } from './Dirombak.jsx';
 import { GachaOutfit } from './GachaOutfit.jsx';
 import { HisJadiHers } from './HisJadiHers.jsx';
 import { IsiTas } from './IsiTas.jsx';
-import { chatTiming, dirombakTiming, FPS, hisHersTiming, isiTasTiming, ulanganTiming } from './layout.js';
+import { chatTiming, cowokCewekTiming, dirombakTiming, FPS, hisHersTiming, isiTasTiming, ulanganTiming } from './layout.js';
 import { OutfitNempel } from './OutfitNempel.jsx';
 import { PilihTas } from './PilihTas.jsx';
 import { Ulangan } from './Ulangan.jsx';
@@ -20,8 +21,10 @@ registerRoot(() => (
     <Still id="Carousel" component={Slide} width={1080} height={1350} defaultProps={contoh.Carousel} />
     <Composition id="IsiTas" component={IsiTas} {...video} durationInFrames={1} defaultProps={contoh.IsiTas} calculateMetadata={({ props }) => ({ durationInFrames: isiTasTiming(props.items.length).duration })} />
     <Composition id="Dirombak" component={Dirombak} {...video} durationInFrames={dirombakTiming().duration} defaultProps={contoh.Dirombak} />
+    <Composition id="CowokCewek" component={CowokCewek} {...video} durationInFrames={1} defaultProps={contoh.CowokCewek} calculateMetadata={({ props }) => ({ durationInFrames: cowokCewekTiming(props.items.length).duration })} />
 
     {/* Baru contoh, belum dipakai tugas harian. */}
+
     <Composition id="Ulangan" component={Ulangan} {...video} durationInFrames={1} defaultProps={contoh.Ulangan} calculateMetadata={({ props }) => ({ durationInFrames: ulanganTiming(props.questions).duration })} />
     <Composition id="HisJadiHers" component={HisJadiHers} {...video} durationInFrames={1} defaultProps={contoh.HisJadiHers} calculateMetadata={({ props }) => ({ durationInFrames: hisHersTiming(props.steals.length).duration })} />
 

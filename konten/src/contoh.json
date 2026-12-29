@@ -16,37 +16,21 @@
     "messages": [
       {
         "from": "his",
-        "text": "nanti malam jadi kan?"
-      },
-      {
-        "from": "her",
-        "text": "jadi, tapi aku gak punya baju"
-      },
-      {
-        "from": "his",
-        "text": "lemari kamu penuh"
-      },
-      {
-        "from": "her",
-        "text": "itu udah pernah masuk story semua"
-      },
-      {
-        "from": "his",
         "photos": [
           74
         ]
       },
       {
         "from": "his",
-        "text": "kalau ini?"
+        "text": "kalau ini suka gak?"
       },
       {
         "from": "her",
-        "text": "LUCU. tapi aku gak punya"
+        "text": "LUCU. buat siapa?"
       },
       {
         "from": "his",
-        "text": "udah aku checkout"
+        "text": "buat kamu, udah aku checkout"
       },
       {
         "from": "her",
@@ -151,45 +135,48 @@
     ]
   },
   "Carousel": {
-    "page": 0,
+    "page": 1,
+    "layout": "kategori",
     "title": [
-      "Kalau tiba-tiba",
-      "diajak dinner"
+      "Kado buat cowok",
+      "under 100k"
     ],
+    "cover": 51,
     "pages": [
       [
-        71,
-        72,
-        73,
-        74
+        49,
+        51,
+        34,
+        60
       ]
     ],
-    "example": 74,
-    "palette": "cokelat",
+    "example": 51,
     "items": {
-      "71": {
-        "name": "Satin Pants",
-        "category": "Her",
-        "kind": "Bawahan",
-        "ratio": 0.5
+      "49": {
+        "name": "Wired Earphones",
+        "category": "His",
+        "kind": "Lainnya",
+        "ratio": 0.62,
+        "code": "ABC-DEF-GHI"
       },
-      "72": {
-        "name": "Matilda Eyelet Heels",
-        "category": "Her",
-        "kind": "Sepatu",
-        "ratio": 1.2
+      "51": {
+        "name": "Helmet Bag",
+        "category": "His",
+        "kind": "Lainnya",
+        "ratio": 0.95,
+        "code": "ABC-DEF-GHI"
       },
-      "73": {
-        "name": "Serin Suede Bag",
-        "category": "Her",
-        "kind": "Tas",
-        "ratio": 0.8
+      "34": {
+        "name": "Silver Star Brooch",
+        "category": "His",
+        "kind": "Aksesori",
+        "ratio": 1.0
       },
-      "74": {
-        "name": "Off Shoulder Top",
-        "category": "Her",
-        "kind": "Atasan",
-        "ratio": 1.2
+      "60": {
+        "name": "Gym Grip",
+        "category": "His",
+        "kind": "Lainnya",
+        "ratio": 1.05
       }
     }
   },
@@ -353,5 +340,87 @@
       "Barang dia mana yang",
       "udah jadi punyamu?"
     ]
+  },
+  "CowokCewek": {
+    "title": [
+      "Cowok vs cewek",
+      "kalau cuma keluar sebentar"
+    ],
+    "his": {
+      "n": 49,
+      "name": "Wired Earphones",
+      "kind": "Lainnya",
+      "ratio": 0.619
+    },
+    "bag": {
+      "n": 45,
+      "name": "Aster Nylon Tote Bag",
+      "kind": "Tas",
+      "ratio": 0.908
+    },
+    "items": [
+      {
+        "n": 44,
+        "text": "kalau bibirnya kering",
+        "name": "Lip Oil",
+        "kind": "Lainnya",
+        "ratio": 0.235
+      },
+      {
+        "n": 19,
+        "text": "kalau rambutnya berantakan",
+        "name": "Mini Hair Brush",
+        "kind": "Lainnya",
+        "ratio": 0.604
+      },
+      {
+        "n": 27,
+        "text": "kalau gerah",
+        "name": "Pink Hair Claw",
+        "kind": "Aksesori",
+        "ratio": 1.728
+      },
+      {
+        "n": 42,
+        "text": "kalau haus",
+        "name": "Pink Coffee Tumbler",
+        "kind": "Lainnya",
+        "ratio": 0.588
+      },
+      {
+        "n": 41,
+        "text": "kalau tiba-tiba hujan",
+        "name": "Polka Umbrella",
+        "kind": "Lainnya",
+        "ratio": 0.438
+      },
+      {
+        "n": 17,
+        "text": "kalau malah dingin",
+        "name": "UV Jacket",
+        "kind": "Atasan",
+        "ratio": 0.703
+      },
+      {
+        "n": 69,
+        "text": "kalau kakinya pegal",
+        "name": "Piatta Petal Brown Flats",
+        "kind": "Sepatu",
+        "ratio": 2.125
+      }
+    ],
+    "who": [
+      "Yang bawain siapa?",
+      "isinya udah 7 barang"
+    ],
+    "answer": [
+      "Him. Selalu him.",
+      "padahal bawaannya cuma earphone"
+    ],
+    "close": [
+      "Cowok kamu gini juga?",
+      "tag dia biar ngaku"
+    ],
+    "tag": "dibawain him"
   }
 }

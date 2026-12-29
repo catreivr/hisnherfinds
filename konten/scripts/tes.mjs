@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { bodyAt, chatTiming, gachaStep, inSafe, itemBox, PAGE, pageLayout, SAFE_SLIDE, wrap } from '../src/layout.js';
+import { bodyAt, chatTiming, CODE, cowokCewekLayout, cowokCewekTiming, gachaStep, inSafe, itemBox, PAGE, pageLayout, SAFE, SAFE_SLIDE, wrap } from '../src/layout.js';
+import { readLinks, rupiah } from './barang-baru.mjs';
 import { shapeOf } from './photos.mjs';
-import { captionText, checkRequest, checkSpec, gachaPool, numbersOf, pickFormats } from './rules.mjs';
+import { captionText, checkRequest, checkSpec, fillSlots, gachaPool, numbersOf, productCode } from './rules.mjs';
 import { isoDate, parseCsv, parseNumbers, table } from './sheet.mjs';
 
 const contoh = JSON.parse(readFileSync(new URL('../src/contoh.json', import.meta.url), 'utf8'));
@@ -14,16 +15,18 @@ const items = {
   13: item('Atasan', 'His'), 30: item('Aksesori', 'His'), 36: item('Atasan'), 71: item('Bawahan'), 72: item('Sepatu'), 73: item('Tas'), 74: item('Atasan'),
   19: item('Lainnya'), 24: item('Sepatu', 'His'), 25: item('Tas', 'His'), 27: item('Aksesori'), 28: item('Lainnya'), 31: item('Atasan', 'His'), 32: item('Bawahan', 'His'), 33: item('Sepatu', 'His'),
   34: item('Aksesori', 'His'), 42: item('Lainnya'), 44: item('Lainnya'), 48: { ...item('Aksesori', 'His'), name: 'Brown Baseball Cap' }, 49: item('Lainnya', 'His'),
+  15: item('Lainnya', 'Both'), 17: item('Atasan'), 41: item('Lainnya'), 45: item('Tas'), 69: item('Sepatu'),
   58: item('Sepatu', 'His'), 59: item('Atasan', 'His'), 61: item('Bawahan', 'His'),
 };
 const base = { theme: 'dinner', palette: 'cokelat', caption: 'Pilih mana?', hashtags: ['#ootd', '#shopeefinds'] };
 const chat = { ...base, ...contoh.Chat, format: 'Chat' };
 const gacha = { ...base, format: 'Gacha', category: 'Her', texts: contoh.Gacha.texts, finals: [1, 4, 7, 10] };
-const carousel = { ...base, format: 'Carousel', postTitle: 'Outfit dinner dadakan', title: ['a', 'b'], pages: [[1, 4, 7, 10]] };
 const { palette, ...plain } = base;
+const carousel = { ...plain, format: 'Carousel', layout: 'kategori', group: 'Atasan cewek', cover: 1, postTitle: 'Atasan buat dinner', title: ['a', 'b'], pages: [[1, 2, 3, 74]] };
 const isiTas = { ...plain, ...contoh.IsiTas, format: 'Isi Tas' };
 const dirombak = { ...plain, ...contoh.Dirombak, format: 'Dirombak' };
-const all = [chat, gacha, carousel, isiTas, dirombak];
+const cowokCewek = { ...plain, ...contoh.CowokCewek, his: 49, bag: 45, items: contoh.CowokCewek.items.map(({ n, text }) => ({ n, text })), format: 'Cowok vs cewek' };
+const all = [chat, gacha, carousel, isiTas, dirombak, cowokCewek];
 const request = (fields) => checkRequest({ format: 'Chat', numbers: [], unknown: [], status: 'Minta', ...fields }, items);
 
 test('contoh yang benar lolos', () => {
@@ -39,6 +42,79 @@ test('harga, promo, dan nomor asing ditolak', () => {
 test('carousel wajib punya judul post', () => {
   for (const postTitle of [undefined, ' ', 'a'.repeat(91), 'outfit #ootd']) assert.match(checkSpec({ ...carousel, postTitle }, items).join(), /postTitle/);
   assert.match(checkSpec({ ...carousel, postTitle: 'Outfit diskon' }, items).join(), /harga atau promo/);
+});
+
+test('carousel: isi tiap layout', () => {
+  const change = (fields) => checkSpec({ ...carousel, ...fields }, items).join();
+  assert.match(change({ pages: [[1, 2, 3]] }), /4 sampai 6 barang/);
+  assert.match(change({ pages: [[1, 2, 3, 74], [4, 5, 6, 71], [7, 8, 9, 72]] }), /1 atau 2 halaman/);
+  assert.match(change({ cover: undefined }), /cover harus/);
+  assert.match(change({ title: ['Atasan manis buat', 'dinner di rumah mertua'] }), /5 kata/);
+  assert.match(change({ layout: 'satu bawahan' }), /satu Bawahan dan delapan Atasan/);
+  assert.match(change({ layout: 'bebas' }), /layout harus/);
+  assert.match(change({ group: undefined }), /group harus/);
+  assert.match(change({ pages: [[1, 2, 3, 10]] }), /#10 .* bukan Atasan cewek/);
+  assert.equal(change({ pages: [[1, 2, 3, 10]], requested: [10] }), '');
+  assert.match(change({ layout: 'outfit', cover: 15, pages: [[15, 1]] }), /#15 masih ada sisa/);
+  assert.equal(change({ layout: 'outfit', pages: [[1, 4, 7, 10]] }), '');
+});
+
+test('budget cuma di judul carousel, sekali seminggu, dan harganya beneran di bawahnya', () => {
+  const priced = Object.fromEntries(Object.entries(items).map(([number, entry]) => [number, { ...entry, price: 90_000 }]));
+  const budget = { ...carousel, folder: '2027-01-05-carousel-x', title: ['Atasan cewek', 'under 100k'], postTitle: 'Atasan cewek under 100k' };
+  assert.deepEqual(checkSpec(budget, priced), []);
+  assert.match(checkSpec(budget, { ...priced, 2: { ...priced[2], price: 91_000 } }).join(), /harga #2 kurang dari 10%/);
+  assert.match(checkSpec(budget, { ...priced, 3: { ...priced[3], price: null } }).join(), /harga #3/);
+  assert.match(checkSpec({ ...budget, postTitle: 'Atasan cewek' }, priced).join(), /harus sama/);
+  assert.match(checkSpec({ ...budget, caption: 'semuanya under 100k' }, priced).join(), /harga atau promo/);
+  assert.match(checkSpec({ ...budget, title: ['Atasan 90rb', 'under 100k'] }, priced).join(), /harga atau promo/);
+  const old = (folder) => [{ folder, format: 'Carousel', group: 'Tas cewek', theme: 'tas', postTitle: 'Tas under 200k', title: ['Tas', 'x'], pages: [[10, 11, 12, 73]] }];
+  assert.match(checkSpec(budget, priced, old('2026-12-30-carousel-tas')).join(), /sekali seminggu/);
+  assert.deepEqual(checkSpec(budget, priced, old('2026-12-29-carousel-tas')), []);
+});
+
+test('barang, tema, dan stok: jaraknya dicek dari konten lama', () => {
+  const now = { ...carousel, folder: '2027-01-05-carousel-x' };
+  const old = (folder, fields = {}) => [{ ...carousel, title: ['lain', 'x'], theme: 'lain', pages: [[3, 5, 6, 7]], ...fields, folder }];
+  assert.match(checkSpec(now, items, old('2027-01-03-carousel-y')).join(), /#3 baru muncul/);
+  assert.deepEqual(checkSpec({ ...now, requested: [3] }, items, old('2027-01-03-carousel-y')), []);
+  assert.deepEqual(checkSpec(now, items, old('2027-01-02-carousel-y')), []);
+  assert.deepEqual(checkSpec(now, items, old('contoh-y')), []);
+  assert.match(checkSpec(now, items, old('2026-12-30-carousel-y', { theme: 'Dinner' })).join(), /udah dipakai minggu ini/);
+  assert.match(checkSpec(now, { ...items, 2: { ...items[2], note: 'STOK HABIS pas dicek' } }).join(), /#2 stoknya habis/);
+});
+
+test('chat: barang kelihatan dari awal dan nggak lebih dari 20 detik', () => {
+  const [photo, text, ...rest] = chat.messages;
+  assert.match(checkSpec({ ...chat, messages: [text, rest[0], photo, ...rest.slice(1)] }, items).join(), /harus foto/);
+  assert.match(checkSpec({ ...chat, messages: [photo, { from: 'his', photos: [71] }, ...rest] }, items).join(), /harus teks/);
+  const long = Array.from({ length: 8 }, (_, i) => ({ from: i % 2 ? 'her' : 'his', text: 'ini obrolan yang agak panjang' }));
+  assert.match(checkSpec({ ...chat, messages: [...chat.messages, ...long] }, items).join(), /harus 12 sampai 20/);
+});
+
+test('cowok vs cewek: pemilik barang, jumlah, dan teksnya', () => {
+  const change = (fields) => checkSpec({ ...cowokCewek, ...fields }, items).join();
+  assert.match(change({ his: 44 }), /his harus satu nomor/);
+  assert.match(change({ bag: 25 }), /bag harus nomor Tas dengan kategori Her/);
+  assert.match(change({ items: cowokCewek.items.slice(0, 4) }), /5 sampai 7/);
+  assert.match(change({ items: cowokCewek.items.map((entry) => (entry.n === 44 ? { ...entry, n: 24 } : entry)) }), /#24/);
+  assert.match(change({ items: cowokCewek.items.map((entry) => (entry.n === 44 ? { ...entry, n: 28 } : entry)) }), /#28 masih ada sisa/);
+  assert.match(change({ who: ['Yang bawain siapa?', 'isinya udah 5 barang'] }), /barangnya ada 7/);
+  assert.match(change({ tag: '' }), /tag harus diisi/);
+});
+
+test('barang olahraga cuma boleh di situasi olahraga', () => {
+  const sporty = { ...items, 19: { ...items[19], name: 'Soft Flask', note: 'Botol minum lipat buat lari.' }, 28: { ...items[28], name: 'Watch Fit', note: '100+ mode olahraga' } };
+  const tell = (text, n = 19) => checkSpec({ ...cowokCewek, theme: 'nginep', title: ['Cowok vs cewek', 'kalau nginepnya semalam'], items: [{ n, text }, ...cowokCewek.items.filter((entry) => entry.n !== 19 && entry.n !== n)] }, sporty).join();
+  assert.match(tell('kalau tengah malam haus'), /#19 Soft Flask itu barang olahraga/);
+  assert.doesNotMatch(tell('kalau paginya diajak lari'), /olahraga/);
+  assert.doesNotMatch(tell('biar nggak telat', 28), /olahraga/);
+});
+
+test('Kode Produk dirapiin, yang salah ditolak', () => {
+  assert.equal(productCode('abc def-ghi '), 'ABC-DEF-GHI');
+  assert.equal(productCode('ABCDEFGHI'), 'ABC-DEF-GHI');
+  for (const wrong of ['', 'ABC-DEF', 'https://s.shopee.co.id/x']) assert.equal(productCode(wrong), null);
 });
 
 test('judul yang sama persis dengan konten lama ditolak', () => {
@@ -84,23 +160,24 @@ test('dirombak: tiap tempat diisi barang yang pas', () => {
   assert.match(change({ lines: { ...dirombak.lines, Topi: 'topinya buat besok aja ya soalnya ini kondangan' } }), /lines\.Topi kepanjangan/);
 });
 
-test('format harian: Carousel tiap hari, selingan sesuai jaraknya, Chat dan Gacha seimbang', () => {
-  const history = [{ format: 'Chat', date: '2026-12-25' }, { format: 'Gacha', date: '2026-12-25' }, { format: 'Carousel', date: '2026-12-25' }];
-  for (let day = 0; day < 28; day++) {
-    const today = new Date(Date.UTC(2026, 11, 26 + day)).toISOString().slice(0, 10);
-    const formats = pickFormats(history, today);
-    assert.equal(formats.length, 3);
-    assert.equal(formats.at(-1), 'Carousel');
-    assert.ok(formats.filter((format) => ['Isi Tas', 'Dirombak'].includes(format)).length <= 1);
-    history.push(...formats.map((format) => ({ format, date: today })));
+test('format harian: satu Carousel dan satu video, videonya gantian', () => {
+  const formats = (...args) => fillSlots(...args).map(({ format }) => format);
+  const history = [{ format: 'Chat', date: '2026-12-29' }, { format: 'Gacha', date: '2026-12-28' }];
+  for (let day = 0; day < 6; day++) {
+    const date = `2027-01-0${day + 1}`;
+    assert.deepEqual(formats(history), ['Carousel', day % 2 ? 'Chat' : 'Cowok vs cewek']);
+    history.push(...formats(history).map((format) => ({ format, date })));
   }
-  const dates = (format) => history.filter((entry) => entry.format === format).map(({ date }) => Date.parse(date) / 864e5);
-  const gaps = (format) => dates(format).slice(1).map((date, i) => date - dates(format)[i]);
-  assert.ok(Math.min(...gaps('Isi Tas')) >= 3 && Math.min(...gaps('Dirombak')) >= 7);
-  assert.ok(dates('Isi Tas').length >= 7 && dates('Dirombak').length >= 3);
-  assert.ok(Math.abs(dates('Chat').length - dates('Gacha').length) <= 2);
-  assert.deepEqual(pickFormats([], '2026-12-26', ['Dirombak', 'Chat', 'Carousel']), []);
-  assert.deepEqual(pickFormats([], '2026-12-26', ['Isi Tas']), ['Chat', 'Carousel']);
+  assert.deepEqual(formats([], ['Isi Tas']), ['Carousel']);
+  assert.deepEqual(formats([], ['Carousel']), ['Chat']);
+  assert.deepEqual(formats([], ['Isi Tas', 'Chat']), []);
+});
+
+test('rencana dipakai sebelum pilihan sendiri, dan kalah sama permintaan', () => {
+  const plans = [{ row: 50, format: 'Chat' }, { row: 51, format: 'Carousel' }];
+  assert.deepEqual(fillSlots([], [], plans).map(({ row }) => row), [51, 50]);
+  assert.deepEqual(fillSlots([], ['Cowok vs cewek'], plans).map(({ row }) => row), [51]);
+  assert.deepEqual(fillSlots([], [], plans.slice(1)), [plans[1], { format: 'Chat' }]);
 });
 
 test('permintaan di sheet', () => {
@@ -139,6 +216,7 @@ test('teks dipecah seimbang dan semua barang gacha kebagian tampil', () => {
 test('halaman carousel: outfit kalau cocok, selain itu kotak', () => {
   assert.equal(pageLayout([1, 4, 7, 10], items).kind, 'outfit');
   assert.equal(pageLayout([1, 2, 4], items).kind, 'grid');
+  assert.equal(pageLayout([1, 4, 7, 10], items, { grid: true }).kind, 'grid');
   assert.equal(numbersOf(carousel).length, 4);
 });
 
@@ -197,7 +275,7 @@ test('tali, belahan, dan pinggang miring nggak bikin ukurannya meleset', async (
 test('semua barang dan nomor di carousel masuk area aman TikTok', () => {
   const onSlide = ([left, top, right, bottom]) => ({ left: PAGE.left + left * PAGE.scale, top: PAGE.top + top * PAGE.scale, right: PAGE.left + right * PAGE.scale, bottom: PAGE.top + bottom * PAGE.scale });
   // Rasio dibikin ekstrem juga, supaya barang yang panjang atau lebar banget tetap aman.
-  const kinds = [['Atasan', 'Bawahan', 'Sepatu', 'Tas', 'Aksesori', 'Aksesori'], ['Dress', 'Sepatu', 'Tas', 'Aksesori', 'Lainnya'], ...Array.from({ length: 8 }, (_, i) => Array(i + 2).fill('Aksesori'))];
+  const kinds = [['Atasan', 'Bawahan', 'Sepatu', 'Tas', 'Aksesori', 'Aksesori'], ['Dress', 'Sepatu', 'Tas', 'Aksesori', 'Lainnya'], ['Bawahan', ...Array(8).fill('Atasan')], ...Array.from({ length: 8 }, (_, i) => Array(i + 2).fill('Aksesori'))];
   for (const ratio of [0.2, 0.6, 1, 1.6, 4]) for (const list of kinds) {
     const page = Object.fromEntries(list.map((kind, i) => [i + 10, { kind, ratio }]));
     for (const { number, x, y, w, h, label } of pageLayout(Object.keys(page).map(Number), page).placed) {
@@ -205,6 +283,60 @@ test('semua barang dan nomor di carousel masuk area aman TikTok', () => {
       assert.ok(inSafe(onSlide([label[0] - 48, label[1] - 22, label[0] + 48, label[1] + 22]), SAFE_SLIDE), `nomor ${page[number].kind} rasio ${ratio} keluar`);
     }
   }
+});
+
+test('kode produk masuk area aman dan nggak nabrak barang lain', () => {
+  const slide = (x, y) => [PAGE.left + x * PAGE.scale, PAGE.top + y * PAGE.scale];
+  for (const ratio of [0.2, 0.6, 1, 1.6, 4]) for (let count = 4; count <= 6; count++) {
+    const page = Object.fromEntries(Array.from({ length: count }, (_, i) => [i + 1, { kind: i ? 'Aksesori' : 'Atasan', name: i % 2 ? 'watch' : 'x', ratio }]));
+    const { placed } = pageLayout(Object.keys(page).map(Number), page, { grid: true, codes: true });
+    const boxes = placed.map(({ x, y, w, h, label }) => ({ item: [x - w / 2, y - h / 2, x + w / 2, y + h / 2], code: [label[0] - CODE.width / 2, label[1] + 28, label[0] + CODE.width / 2, label[1] + 28 + CODE.height] }));
+    for (const { item, code } of boxes) for (const box of [item, code]) {
+      const [[left, top], [right, bottom]] = [slide(box[0], box[1]), slide(box[2], box[3])];
+      assert.ok(inSafe({ left, top, right, bottom }, SAFE_SLIDE), `${count} barang rasio ${ratio} keluar`);
+    }
+    for (const [i, a] of boxes.entries()) for (const [j, b] of boxes.entries()) if (i !== j) assert.ok(a.code[2] <= b.item[0] || b.item[2] <= a.code[0] || a.code[3] <= b.item[1] || b.item[3] <= a.code[1], 'kode nabrak barang');
+  }
+});
+
+test('satu bawahan dengan delapan atasan disusun mengelilingi bawahannya', () => {
+  const page = Object.fromEntries(['Atasan', 'Bawahan', ...Array(7).fill('Atasan')].map((kind, i) => [i + 1, { kind, name: 'x', ratio: kind === 'Bawahan' ? 0.52 : 0.95 }]));
+  const { kind, placed } = pageLayout([1, 2, 3, 4, 5, 6, 7, 8, 9], page);
+  assert.equal(kind, 'around');
+  assert.equal(placed[0].number, 2);
+  const boxes = placed.map(({ x, y, w, h, label }) => [x - w / 2, y - h / 2, x + w / 2, label[1] + 20]);
+  for (const [i, a] of boxes.entries()) for (const b of boxes.slice(i + 1)) assert.ok(a[2] <= b[0] || b[2] <= a[0] || a[3] <= b[1] || b[3] <= a[1], 'barangnya nggak saling nabrak');
+});
+
+test('cowok vs cewek: urutannya jalan dan semua tempat masuk area aman', () => {
+  for (const count of [5, 6, 7]) {
+    const { itemAt, who, him, cta, duration } = cowokCewekTiming(count);
+    const times = [...itemAt, who, him, cta, duration];
+    assert.deepEqual(times, [...times].sort((a, b) => a - b));
+    assert.ok(duration / 30 > 11 && duration / 30 < 18);
+  }
+  const { cell, hisBox, bagBox, his, bag, list, grid } = cowokCewekLayout(7);
+  // Nomornya nempel di bawah barang, 14 px dari ujungnya.
+  const check = (item, box, { x, y, size }, tag = 34) => {
+    const { width, height } = itemBox(item, box);
+    const bottom = y + (height * size) / 2 + 14 + tag;
+    assert.ok(inSafe({ left: x - (width * size) / 2, right: x + (width * size) / 2, top: y - (height * size) / 2, bottom }), `${item.kind} rasio ${item.ratio} keluar di ${x}, ${y}`);
+  };
+  for (const ratio of [0.24, 0.6, 1, 1.7]) {
+    for (const spot of [...list, ...grid.slice(1, 8)]) check({ kind: 'Atasan', ratio }, cell, spot);
+    for (const spot of [...Object.values(his), grid[0]]) check({ kind: 'Lainnya', ratio }, hisBox, spot, spot === his.start ? 43 : 34);
+  }
+  for (const ratio of [0.7, 1]) for (const spot of [...Object.values(bag), grid[8]]) check({ kind: 'Tas', ratio }, bagBox, spot, 43);
+});
+
+test('file link dari Shopee: harga, komisi, dan cuma link affiliate yang diambil', () => {
+  for (const [text, want] of [['Rp89.000', 89000], ['89,000.00', 89000], ['89000', 89000], ['Rp89.000 - Rp120.000', 89000], ['', null]]) assert.equal(rupiah(text), want, text);
+  const csv = '\uFEFFItem Id,Item Name,Price,Commission Rate,Product Link,Offer Link\n1,"Tas ""A"", hitam",Rp89.000,9.5%,https://shopee.co.id/x-i.1.2,https://s.shopee.co.id/abc\n2,Tas B,120000,8%,https://shopee.co.id/y-i.1.3,\n';
+  assert.deepEqual(readLinks(csv), [
+    { name: 'Tas "A", hitam', price: 89000, commission: '9,5', url: 'https://s.shopee.co.id/abc' },
+    { name: 'Tas B', price: 120000, commission: '8', url: null },
+  ]);
+  assert.deepEqual(readLinks('Trackable Link\nhttps://s.shopee.co.id/abc'), [{ name: '', price: null, commission: null, url: 'https://s.shopee.co.id/abc' }]);
 });
 
 test('baca CSV, tanggal, dan nomor', () => {

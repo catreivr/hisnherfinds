@@ -29,7 +29,7 @@ if (!existsSync(path('data/barang.json'))) quit('Jalankan node scripts/data.mjs 
 const { date, items } = JSON.parse(await readFile(path('data/barang.json'), 'utf8'));
 if (date !== localDate()) quit('Data barangnya dari hari lain. Jalankan node scripts/data.mjs dulu.');
 
-const readSpec = async (name) => JSON.parse(await readFile(path(`hasil/${name}/konten.json`), 'utf8'));
+const readSpec = async (name) => ({ ...JSON.parse(await readFile(path(`hasil/${name}/konten.json`), 'utf8')), folder: name });
 const others = (await readdir(path('hasil'))).filter((name) => name !== folder && existsSync(path(`hasil/${name}/konten.json`)));
 const spec = await readSpec(folder);
 const problems = checkSpec(spec, items, await Promise.all(others.map(readSpec)));
@@ -54,8 +54,8 @@ const sized = async (list) =>
   Object.fromEntries(
     await Promise.all(
       list.map(async (number) => {
-        const { name, category, kind, ratio } = items[number];
-        return [number, { name, category, kind, ratio, ...(await bodyShape(number, kind)) }];
+        const { name, category, kind, ratio, code } = items[number];
+        return [number, { name, category, kind, ratio, code, ...(await bodyShape(number, kind)) }];
       }),
     ),
   );
@@ -74,7 +74,12 @@ const PROPS = {
   }),
   'Isi Tas': () => ({ title: spec.title, owner: spec.owner, bag: spec.bag, items: spec.items.map((item) => ({ ...item, name: items[item.n].name, kind: items[item.n].kind, ratio: items[item.n].ratio })), answer: spec.answer, punch: spec.punch, close: spec.close }),
   Dirombak: async () => ({ items: await sized(numbers), title: spec.title, before: spec.before, after: spec.after, brooch: isBrooch(items[spec.after.Aksesori]), lines: spec.lines }),
-  Carousel: async () => ({ title: spec.title, pages: spec.pages, palette: spec.palette, example: spec.example ?? numbers[0], items: await sized(numbers) }),
+  'Cowok vs cewek': () => {
+    const thing = (n) => ({ n, name: items[n].name, kind: items[n].kind, ratio: items[n].ratio });
+    return { title: spec.title, his: thing(spec.his), bag: thing(spec.bag), items: spec.items.map(({ n, text }) => ({ ...thing(n), text })), who: spec.who, answer: spec.answer, close: spec.close, tag: spec.tag };
+  },
+  // Contoh di slide terakhir didahuluin yang udah ada kodenya, supaya orang lihat cara pakainya.
+  Carousel: async () => ({ title: spec.title, cover: spec.cover, pages: spec.pages, layout: spec.layout ?? 'kategori', example: spec.example ?? numbers.find((number) => items[number].code) ?? spec.cover, items: await sized(numbers) }),
 };
 
 /** Pakai Chrome milik Playwright kalau ada, selain itu Remotion mengunduh punya sendiri. */
@@ -118,7 +123,7 @@ async function render() {
     return [...files, join(work, 'cek.jpg')];
   }
 
-  const composition = await selectComposition({ ...common, id: spec.format.replace(' ', '') });
+  const composition = await selectComposition({ ...common, id: { 'Cowok vs cewek': 'CowokCewek' }[spec.format] ?? spec.format.replace(' ', '') });
   const output = join(work, 'video.mp4');
   await renderMedia({ ...common, composition, codec: 'h264', crf: 17, colorSpace: 'bt709', imageFormat: 'jpeg', jpegQuality: 92, outputLocation: output });
 
@@ -129,11 +134,11 @@ async function render() {
   if (video?.width !== 1080 || video.height !== 1920 || Number(video.nb_frames) !== composition.durationInFrames || !streams.some((stream) => stream.codec_type === 'audio')) {
     throw new Error(`videonya tidak lengkap: ${JSON.stringify(streams)}`);
   }
-  const shots = 18;
   const seconds = composition.durationInFrames / composition.fps;
-  await run(process.execPath, [cli, 'ffmpeg', '-v', 'error', '-i', output, '-r', String(shots / seconds), '-vf', 'scale=324:576', join(work, 'cek-%02d.jpg')], { cwd: path('') });
-  const frames = (await readdir(work)).filter((name) => /^cek-\d+\.jpg$/.test(name)).sort();
-  await contactSheet(frames.map((name, i) => ({ input: join(work, name), label: `${((i * seconds) / (frames.length - 1)).toFixed(1)} dtk` })), join(work, 'cek.jpg'), { columns: 6, width: 270, height: 462, background: '#444', safe: SAFE });
+  // Semua frame dikecilin dulu, baru dipilih, supaya detik di labelnya persis.
+  await run(process.execPath, [cli, 'ffmpeg', '-v', 'error', '-i', output, '-vf', 'scale=324:576', '-q:v', '3', join(work, 'cek-%04d.jpg')], { cwd: path('') });
+  const shots = Array.from({ length: 18 }, (_, i) => Math.floor((i * composition.durationInFrames) / 18));
+  await contactSheet(shots.map((frame) => ({ input: join(work, `cek-${String(frame + 1).padStart(4, '0')}.jpg`), label: `${(frame / composition.fps).toFixed(1)} dtk` })), join(work, 'cek.jpg'), { columns: 6, width: 270, height: 462, background: '#444', safe: SAFE });
   console.log(`Durasi ${seconds.toFixed(1)} detik.`);
   return [output, join(work, 'cek.jpg')];
 }
