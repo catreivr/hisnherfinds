@@ -3,3 +3,6 @@ hasil
 # Dibikin ulang tiap kali data.mjs jalan
 data/barang.json
 data/foto-baru.jpg
+# Isinya penghasilan dan link pemilik akun, jangan sampai masuk GitHub
+laporan
+barang-baru

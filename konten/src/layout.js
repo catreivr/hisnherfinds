@@ -72,7 +72,8 @@ export function chatTiming({ messages, owner = 'her', ending = 'typing' }) {
     const lines = message.text ? (message.shout ? [message.text] : wrap(message.text)) : undefined;
     const previous = placed[i - 1];
     let at = -60;
-    if (i === 2) at = 36;
+    // Foto yang udah kelihatan dari awal butuh waktu dilihat dulu.
+    if (i === 2) at = 36 + 6 * placed.reduce((sum, { photos }) => sum + (photos?.length ?? 0), 0);
     if (i > 2) {
       const same = previous.from === message.from;
       const beforeThat = placed[i - 2];
@@ -92,7 +93,7 @@ export function chatTiming({ messages, owner = 'her', ending = 'typing' }) {
   });
   const last = placed[placed.length - 1];
   const cta = last.at + Math.max(60, Math.round(20 + (last.text?.length ?? 24) * 1.2));
-  const duration = cta + 168;
+  const duration = cta + 118;
   if (ending === 'typing') for (const [from, to] of LAST_TYPING) typing.push([last.at + from, Math.min(last.at + to, duration)]);
   return { placed, typing, cta, duration };
 }
@@ -183,13 +184,25 @@ const EXTRAS = [
   { x: 775, y: 640, width: 150, height: 250, mass: 205, label: 'below' },
 ];
 
-/** Satu halaman carousel: disusun jadi outfit kalau barangnya cocok, selain itu jadi kotak-kotak. */
-export function pageLayout(numbers, items) {
+// Satu bawahan di tengah, delapan atasan mengelilinginya: tiga di kiri, tiga di kanan, satu di atas, satu di bawah.
+const AROUND = [[146, 205], [430, 154], [714, 205], [146, 640], [714, 640], [146, 1075], [430, 1138], [714, 1075]];
+const PANTS = { x: 430, y: 652, width: 296, height: 520 };
+
+/** Warna Carousel harian. Sengaja satu, supaya orang langsung ngenalin akunnya dari cover. */
+export const CAROUSEL_PALETTE = 'marun';
+/** Lebar dan tinggi label Kode Produk di halaman barang. */
+export const CODE = { width: 316, height: 58, gap: 60 };
+
+/**
+ * Satu halaman carousel: disusun jadi outfit kalau barangnya cocok, selain itu jadi kotak-kotak.
+ * `grid` = selalu kotak-kotak, buat Carousel satu kategori. `codes` = sisain tempat buat Kode Produk di bawah nomornya.
+ */
+export function pageLayout(numbers, items, { grid = false, codes = false } = {}) {
   const kinds = numbers.map((number) => items[number].kind);
   const count = (kind) => kinds.filter((item) => item === kind).length;
   const extras = numbers.filter((number) => !SLOTS[items[number].kind]);
   const dressed = count('Dress') === 1 ? count('Atasan') + count('Bawahan') === 0 : count('Atasan') === 1 && count('Bawahan') === 1;
-  const outfit = dressed && count('Sepatu') <= 1 && count('Tas') <= 1 && extras.length <= EXTRAS.length;
+  const outfit = !grid && dressed && count('Sepatu') <= 1 && count('Tas') <= 1 && extras.length <= EXTRAS.length;
 
   if (outfit) {
     const order = Object.keys(SLOTS);
@@ -207,6 +220,17 @@ export function pageLayout(numbers, items) {
     return { kind: 'outfit', placed: placed.sort((a, b) => (a.order < 0 ? 9 : a.order) - (b.order < 0 ? 9 : b.order)) };
   }
 
+  if (!grid && count('Bawahan') === 1 && count('Atasan') === AROUND.length && numbers.length === AROUND.length + 1) {
+    const pants = numbers.find((number) => items[number].kind === 'Bawahan');
+    const tops = numbers.filter((number) => number !== pants);
+    const place = (number, box) => {
+      const { width: w, height: h } = itemBox(items[number], box);
+      return { number, x: box.x, y: box.y, w, h, r: number === pants ? 0 : tilt(number), label: [box.x, box.y + h / 2 + 36] };
+    };
+    return { kind: 'around', placed: [place(pants, PANTS), ...tops.map((number, i) => place(number, { x: AROUND[i][0], y: AROUND[i][1], width: 262, height: 300, wear: 'Atasan', cm: 4.3 }))] };
+  }
+
+  const foot = 60 + (codes ? CODE.gap : 0);
   const columns = numbers.length <= 6 ? (numbers.length <= 2 ? 1 : 2) : 3;
   const width = FULL.width / columns;
   const biggest = Math.max(...numbers.map((number) => bulk(items[number])));
@@ -215,22 +239,22 @@ export function pageLayout(numbers, items) {
   const rows = Array.from({ length: Math.ceil(numbers.length / columns) }, (_, i) => numbers.slice(i * columns, (i + 1) * columns));
   const shares = rows.map((row) => Math.max(...row.map(size)));
   const heights = shares.map((share) => (FULL.height * share) / shares.reduce((sum, value) => sum + value, 0));
-  // Di satu baris, barang yang aslinya lebih besar dapat kolom lebih lebar.
-  const cells = rows.map((row) => row.map((number) => (row.length * width * size(number)) / row.reduce((sum, other) => sum + size(other), 0)));
+  // Di satu baris, barang yang aslinya lebih besar dapat kolom lebih lebar. Kalau ada kodenya, kolomnya sama lebar supaya kodenya muat.
+  const cells = rows.map((row) => row.map((number) => (codes ? width : (row.length * width * size(number)) / row.reduce((sum, other) => sum + size(other), 0))));
   // Tiga kolom dibikin lebih sempit supaya kolom kanannya nggak kena tombol like.
   const wide = (cell) => Math.min(cell * (columns > 2 ? 0.88 : 0.93), 520);
-  const side = Math.min(wide(Math.max(...cells.flat())), Math.max(...heights) - 110);
+  const side = Math.min(wide(Math.max(...cells.flat())), Math.max(...heights) - foot - 50);
   return {
     kind: 'grid',
     placed: rows.flatMap((row, r) =>
       row.map((number, i) => {
         const before = cells[r].slice(0, i).reduce((sum, value) => sum + value, 0);
         const x = (FULL.width - row.length * width) / 2 + before + cells[r][i] / 2;
-        const room = { width: wide(cells[r][i]), height: Math.min(heights[r] - 110, 520) };
+        const room = { width: wide(cells[r][i]), height: Math.min(heights[r] - foot - 50, 520) };
         const full = contain(items[number].ratio, room.width, room.height);
         const scale = Math.min(1, (side * size(number)) / Math.sqrt(full.w * full.h), (side * 1.05 * size(number)) / Math.max(full.w, full.h));
         const [w, h] = [full.w * scale, full.h * scale];
-        const y = heights.slice(0, r).reduce((sum, value) => sum + value, 0) + (heights[r] - 60) / 2;
+        const y = heights.slice(0, r).reduce((sum, value) => sum + value, 0) + (heights[r] - foot) / 2;
         return { number, x, y, w, h, r: tilt(number), label: [x, y + h / 2 + 36] };
       }),
     ),
@@ -309,4 +333,38 @@ export function hisHersTiming(count) {
   const deny = ask + 44;
   const cta = deny + 62;
   return { beats, reveal: at, dropAt, ask, deny, cta, duration: cta + 112 };
+}
+
+/** Cowok vs cewek: kapan tiap barang keluar dari tas hers, dikemas lagi, lalu dibawain him. */
+export function cowokCewekTiming(count) {
+  const itemAt = [];
+  // Situasinya ditahan 1,7 detik dulu, karena itu dasar leluconnya.
+  let at = 50;
+  for (let i = 0; i < count; i++) {
+    itemAt.push(at);
+    at += 28;
+  }
+  const who = at + 8;
+  const him = who + 50;
+  const cta = him + 66;
+  return { itemAt, who, him, cta, duration: cta + 110 };
+}
+
+/** Tempat barang di Cowok vs cewek. `list` = kotak di bawah garis, `grid` = semua barang di akhir. Tempat tas dan labelnya udah disisain. */
+export function cowokCewekLayout(count) {
+  const columns = [227, 490, 753];
+  const spots = (top, height, down) => Array.from({ length: 9 }, (_, i) => ({ x: columns[i % 3], y: top + Math.floor(i / 3) * height + down, size: 1 }));
+  const list = spots(722, 279, 112);
+  const grid = spots(486, 292, 118).map((spot, i) => (i === 0 ? { ...spot, size: 0.85 } : i === count + 1 ? { ...spot, size: 0.44 } : spot));
+  return {
+    split: { start: 0.5, list: 1 - 706 / 1920 },
+    label: { start: { his: 580, hers: 1070 }, list: { his: 598, hers: 846 } },
+    cell: { width: 240, height: 212, mass: 200 },
+    hisBox: { width: 236, height: 215 },
+    bagBox: { width: 560, height: 470 },
+    his: { start: { x: 610, y: 690, size: 1.6 }, list: { x: 490, y: 572, size: 0.72 }, wait: { x: 200, y: 596, size: 0.8 }, carry: { x: 200, y: 1030, size: 0.8 } },
+    bag: { start: { x: 600, y: 1268, size: 0.9 }, list: { ...list[7], size: 0.42 }, carry: { x: 588, y: 890, size: 1.25 } },
+    list: [1, 2, 3, 4, 5, 6, 8].slice(0, count).map((i) => list[i]),
+    grid,
+  };
 }

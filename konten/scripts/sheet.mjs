@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url';
 import { parseSheet } from '../../scripts/parse-sheet.mjs';
 
 const GID = { Affiliate: 1846931841, Konten: 20261225 };
-export const STATUSES = ['Minta', 'Siap dicek', 'Ulang', 'Diposting', 'Gagal'];
+export const STATUSES = ['Minta', 'Rencana', 'Siap dicek', 'Ulang', 'Diposting', 'Gagal'];
 
 export function parseCsv(text) {
   const rows = [[]];
@@ -51,6 +51,7 @@ export function parseNumbers(text) {
 }
 
 async function get(path, type) {
+  if (!process.env.SHEET_ID) process.loadEnvFile(fileURLToPath(new URL('../../.env', import.meta.url)));
   const id = process.env.SHEET_ID;
   const response = await fetch(`https://docs.google.com/spreadsheets/d/${encodeURIComponent(id)}/export?${path}`, { signal: AbortSignal.timeout(90_000) });
   if (!response.ok || !response.headers.get('content-type')?.includes(type)) {
@@ -59,17 +60,22 @@ async function get(path, type) {
   return response;
 }
 
+/** Isi tab Affiliate per baris, termasuk yang belum ada foto atau link-nya. */
+export const readAffiliate = async () => table(await (await get(`format=csv&gid=${GID.Affiliate}`, 'csv')).text(), ['Name', 'Link Number'], 'Affiliate').filter(({ Name }) => Name);
+
 export async function readSheet() {
-  if (!process.env.SHEET_ID) process.loadEnvFile(fileURLToPath(new URL('../../.env', import.meta.url)));
   const [book, affiliate, konten] = await Promise.all([
     get('format=xlsx', 'spreadsheetml').then((response) => response.arrayBuffer()),
     get(`format=csv&gid=${GID.Affiliate}`, 'csv').then((response) => response.text()),
     get(`format=csv&gid=${GID.Konten}`, 'csv').then((response) => response.text()),
   ]);
   const { products, skipped } = parseSheet(book);
-  const details = new Map(table(affiliate, ['Link Number', 'Jenis', 'Catatan'], 'Affiliate').map((entry) => [Number(entry['Link Number']), entry]));
+  const details = new Map(table(affiliate, ['Link Number', 'Jenis', 'Catatan', 'Price', 'Kode Produk', 'Komisi'], 'Affiliate').map((entry) => [Number(entry['Link Number']), entry]));
   return {
-    products: products.map((product) => ({ ...product, kind: details.get(product.number)?.Jenis || null, note: details.get(product.number)?.Catatan || '' })),
+    products: products.map((product) => {
+      const { Jenis, Catatan, Price, 'Kode Produk': code, Komisi } = details.get(product.number) ?? {};
+      return { ...product, kind: Jenis || null, note: Catatan ?? '', price: Number((Price ?? '').replace(/\D/g, '')) || null, code: code ?? '', commission: Komisi ?? '' };
+    }),
     skipped,
     konten: table(konten, ['Tanggal', 'Format', 'Nomor', 'Tema', 'Status', 'Catatan', 'Hasil', 'Link TikTok'], 'Konten').map((entry) => ({
       row: entry.row,

@@ -92,23 +92,36 @@ export async function saveCutout(number, png) {
   return Number((width / height).toFixed(4));
 }
 
+/** Buang background satu foto. Hasilnya PNG transparan. */
+async function cutBackground(photo) {
+  const folder = await mkdtemp(join(tmpdir(), 'potong-'));
+  try {
+    const source = join(folder, 'foto.png');
+    await sharp(photo).rotate().flatten({ background: '#fff' }).resize(1400, 1400, { fit: 'inside', withoutEnlargement: true }).png().toFile(source);
+    await run(process.execPath, [path('scripts/cutout.mjs'), source], { timeout: 180_000 });
+    return await readFile(join(folder, 'foto.cut.png'));
+  } finally {
+    await rm(folder, { recursive: true, force: true });
+  }
+}
+
+/** Foto jadi barangnya doang di latar putih, siap ditempel ke kolom Pics. */
+export async function onWhite(photo, output) {
+  const item = await dropSpecks(await cutBackground(photo));
+  await sharp(item).resize(900, 900, { fit: 'inside', withoutEnlargement: true }).extend({ top: 50, bottom: 50, left: 50, right: 50, background: '#fff' }).flatten({ background: '#fff' }).jpeg({ quality: 92 }).toFile(output);
+}
+
 /** Potong background foto yang baru atau berubah. Yang fotonya tetap dilewati. */
 export async function updatePhotos(products) {
   const manifest = existsSync(MANIFEST) ? JSON.parse(await readFile(MANIFEST, 'utf8')) : {};
   const stale = products.filter(({ number, photo }) => manifest[number]?.photo !== photoHash(photo) || !existsSync(path(`public/stiker/${number}.webp`)));
   const failed = [];
   for (const { number, photo } of stale) {
-    const folder = await mkdtemp(join(tmpdir(), 'potong-'));
     try {
-      const source = join(folder, 'foto.png');
-      await sharp(photo).rotate().flatten({ background: '#fff' }).resize(1400, 1400, { fit: 'inside', withoutEnlargement: true }).png().toFile(source);
-      await run(process.execPath, [path('scripts/cutout.mjs'), source], { timeout: 180_000 });
-      manifest[number] = { photo: photoHash(photo), ratio: await saveCutout(number, await readFile(join(folder, 'foto.cut.png'))) };
+      manifest[number] = { photo: photoHash(photo), ratio: await saveCutout(number, await cutBackground(photo)) };
       await writeFile(MANIFEST, JSON.stringify(manifest, null, 1));
     } catch (error) {
       failed.push({ number, reason: error.message.split('\n')[0] });
-    } finally {
-      await rm(folder, { recursive: true, force: true });
     }
   }
   return { manifest, cut: stale.map(({ number }) => number).filter((number) => !failed.some((entry) => entry.number === number)), failed };
