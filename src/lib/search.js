@@ -19,6 +19,7 @@ const GROUPS = [
   [['kipas'], ['fan']],
   [['sisir'], ['brush']],
   [['jepit'], ['hair claw']],
+  [['parfum'], ['perfume']],
   [['earphone', 'headset'], ['headphone', 'wired']],
   [['hujan'], ['rain coat', 'umbrella', 'waterproof']],
   [['coklat', 'cokelat'], ['brown', 'coffee']],
