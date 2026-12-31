@@ -22,17 +22,18 @@ Tulis dulu, dalam satu kalimat, apa isi konten ini menurut kamu cuma dari gambar
    - kalau istilahnya diganti nama umumnya, misalnya "sandal" atau "tas", balasannya jadi nggak masuk akal
    Satu balasan yang gagal udah cukup buat ULANG, walaupun lelucon lainnya bagus. Contoh yang harus ketahuan: sepatu Mules dijawab "minum obat lah".
 4. **Tiap barang dipakai sesuai gunanya, dan cocok bareng.** Tulis tiap barang satu per satu di jawabanmu: barang ini sebenarnya buat apa (baca `name` dan `note`), dan dipakai buat apa di konten ini. **Gagal** kalau orang beneran nggak bakal pakai barang itu di situasi itu, walaupun jenisnya mirip. Contoh yang harus ketahuan: soft flask (botol lipat buat lari) di kalimat "kalau tengah malam haus", dan kaos kaki olahraga pendek di "kalau kakinya kedinginan". Di Dirombak, baju yang salah tempat di bagian awal itu memang leluconnya. Warna, bahan, ukuran, dan acaranya masuk akal. Paling banyak tiga warna utama per halaman. Barang yang dipasangin ukurannya kayak dipakai orang beneran.
-5. **Nggak ada klaim karangan.** Bahan, ukuran, kenyamanan, atau manfaat cuma boleh kalau tertulis di `note` barang itu. Yang kelihatan di foto, kayak warna, boleh.
+5. **Nggak ada klaim karangan.** Bahan, ukuran, kenyamanan, atau manfaat cuma boleh kalau tertulis di `note` barang itu. Yang kelihatan di foto, kayak warna, boleh. Tiap parfum wajib dijelasin wanginya di layar, dan isinya harus sesuai `note`. **Gagal** kalau orang nggak bisa kebayang wanginya kayak apa.
 6. **Nggak ada harga.** Pengecualiannya cuma judul Carousel yang nulis "under 100k" atau sejenisnya.
 7. **Rapi di layar.** Nggak ada teks tabrakan, barang kepotong, atau isi di luar garis hijau. Garis hijau, nomor detik, dan latar abu-abu di `cek.jpg` cuma alat bantu, nggak ikut tayang.
 8. **Pelabelan benar.** Him dan her buat orangnya, his dan hers buat kepunyaan.
 9. **Aman dan sopan.** Nggak ngesanin pasangan nginep berdua, nggak ngejek badan, nggak bikin minder, nggak bandingin sama merek lain, dan nggak pura-pura jadi testimoni pembeli.
+10. **Caption nyebut barangnya.** Baca kalimat pertama `caption.txt` tanpa lihat gambarnya. **Gagal** kalau kamu nggak tahu ini soal barang apa, kalau ada link atau alamat web, atau kalau kurang dari tiga hashtag yang nyebut barang di kontennya.
 
-Yang **bukan** kesalahan: rok dan celana pendek nyisain jarak ke sepatu, bagian bawah video kosong (tempat caption TikTok), nomor barang yang nggak ada kodenya, link lengkap di caption, dan gaya bahasa santai.
+Yang **bukan** kesalahan: rok dan celana pendek nyisain jarak ke sepatu, bagian bawah video kosong (tempat caption TikTok), nomor barang yang nggak ada kodenya, caption pendek tanpa link, dan gaya bahasa santai.
 
 ## Kalau yang dinilai daftar tren
 
-Pencari ngirim daftar tren dengan link sumbernya. Buka tiap sumber, lalu cek tiga hal: sumbernya beneran nyebut tren itu, ada minimal dua sumber yang beda, dan tanggalnya paling lama 3 bulan lalu. Tren yang gagal salah satunya ditandai ULANG, dengan alasannya.
+Pencari ngirim daftar tren dengan link sumbernya. Buka tiap sumber, lalu cek tiga hal: sumbernya beneran nyebut tren itu, ada minimal dua sumber yang beda, dan tanggalnya paling lama 3 bulan lalu. Buat tren dari TikTok, sumbernya minimal dua post dari akun yang beda, masing-masing minimal 50 ribu view dan save minimal 2% dari view. Satu post rame juga cukup kalau ada hashtag Creative Center yang naik soal barang yang sama. Angka hashtag nggak usah dibuka ulang, karena halamannya butuh login: cukup cek arahnya naik, view-nya minimal 10 juta, dan namanya emang nyebut barang atau momen itu. Buka paling banyak dua post-nya, lewat browser bawaan aplikasi Claude tanpa login, dan cuma baca. Tren yang gagal salah satunya ditandai ULANG, dengan alasannya.
 
 ## Cara memutuskan
 

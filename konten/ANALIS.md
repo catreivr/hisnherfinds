@@ -40,6 +40,8 @@ Save rate = Save dibagi View. Patokan awalnya dari akun ini, 29 Desember 2026.
 
 Bandingin pakai nilai tengah, bukan rata-rata, karena satu post rame bisa narik angkanya. Sebut jumlah post-nya. Kalau satu format baru punya kurang dari 4 post, bilang belum bisa disimpulin.
 
+**Caption ganti mulai 1 Januari 2027:** jadi pendek, nyebut barangnya, dan tanpa link Shopee. Post sebelum tanggal itu masih pakai caption panjang dengan link, jadi pisahin waktu ngebandingin. Kalau hasilnya beda, sebut juga kalau formatnya ikut berubah, supaya caption nggak dianggap satu-satunya sebab.
+
 ## Cara mutusin
 
 - **Save rate Carousel 2% ke atas:** lanjut.

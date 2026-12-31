@@ -45,7 +45,7 @@ if (process.argv.includes('--caption')) {
 
 /** Post foto di TikTok punya kolom judul sendiri, jadi judulnya dipisah supaya tinggal disalin. */
 async function writeTexts() {
-  await writeFile(path(`hasil/${folder}/caption.txt`), captionText(spec, items));
+  await writeFile(path(`hasil/${folder}/caption.txt`), captionText(spec));
   if (spec.postTitle) await writeFile(path(`hasil/${folder}/judul.txt`), `${spec.postTitle.trim()}\n`);
 }
 
@@ -79,7 +79,7 @@ const PROPS = {
     return { title: spec.title, his: thing(spec.his), bag: thing(spec.bag), items: spec.items.map(({ n, text }) => ({ ...thing(n), text })), who: spec.who, answer: spec.answer, close: spec.close, tag: spec.tag };
   },
   // Contoh di slide terakhir didahuluin yang udah ada kodenya, supaya orang lihat cara pakainya.
-  Carousel: async () => ({ title: spec.title, cover: spec.cover, pages: spec.pages, layout: spec.layout ?? 'kategori', example: spec.example ?? numbers.find((number) => items[number].code) ?? spec.cover, items: await sized(numbers) }),
+  Carousel: async () => ({ title: spec.title, cover: spec.cover, pages: spec.pages, layout: spec.layout ?? 'kategori', notes: spec.notes ?? {}, example: spec.example ?? numbers.find((number) => items[number].code) ?? spec.cover, items: await sized(numbers) }),
 };
 
 /** Pakai Chrome milik Playwright kalau ada, selain itu Remotion mengunduh punya sendiri. */

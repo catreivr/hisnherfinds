@@ -190,14 +190,50 @@ const PANTS = { x: 430, y: 652, width: 296, height: 520 };
 
 /** Warna Carousel harian. Sengaja satu, supaya orang langsung ngenalin akunnya dari cover. */
 export const CAROUSEL_PALETTE = 'marun';
+/** Wangi nggak kelihatan dari botolnya, jadi parfum selalu perlu dijelasin. */
+export const isPerfume = ({ name = '' }) => /\b(perfumes?|parfum|cologne|body mist)\b/i.test(name);
+
+// Layout parfum: outfit di kiri, botolnya besar di kanan, aksesorinya di bawah botol. Bagian atas buat tulisan wanginya.
+const SCENT_WORN = wearAt({ x: 290, hem: 640, cm: 5.2, width: 460 });
+const SCENT_SLOTS = {
+  Bawahan: { ...SCENT_WORN.Bawahan, label: 'right' },
+  Atasan: { ...SCENT_WORN.Atasan, label: 'left' },
+  Sepatu: { x: 300, y: 1212, width: 270, height: 170, mass: 205, label: 'right' },
+  parfum: { x: 660, y: 500, width: 270, height: 470, label: 'below' },
+  lain: { x: 660, y: 985, width: 250, height: 270, mass: 250, label: 'below' },
+};
+
+/** Satu halaman layout parfum: satu parfum dengan outfit yang cocok. Kanvasnya sama dengan `pageLayout`. */
+export function scentLayout(numbers, items) {
+  const order = Object.keys(SCENT_SLOTS);
+  const slotOf = (number) => (isPerfume(items[number]) ? 'parfum' : SCENT_SLOTS[items[number].kind] ? items[number].kind : 'lain');
+  const placed = numbers.map((number) => {
+    const slot = SCENT_SLOTS[slotOf(number)];
+    const { width: w, height: h, y } = itemBox(items[number], slot);
+    const label =
+      slot.label === 'below' ? [slot.x, y + h / 2 + 36]
+      : slot.label === 'left' ? [Math.max(56, slot.x - w / 2 - 50), y - h / 2 + 50]
+      // Nomor celana di sela antara botol dan aksesori, supaya celana selebar apa pun nggak bikin nomornya nabrak.
+      : [slot.x + w / 2 + 52, slot.wear ? 812 : y];
+    return { number, x: slot.x, y, w, h, r: tilt(number) * (h > 440 ? 0.3 : 1), label };
+  });
+  // Bawahan ditaruh dulu supaya ujung atasan menutupi pinggangnya.
+  return { kind: 'parfum', placed: placed.sort((a, b) => order.indexOf(slotOf(a.number)) - order.indexOf(slotOf(b.number))) };
+}
+
 /** Lebar dan tinggi label Kode Produk di halaman barang. */
 export const CODE = { width: 316, height: 58, gap: 60 };
+/** Dua baris penjelasan di bawah nomor, misalnya wangi parfum. Di bawah `min` teksnya kekecilan buat dibaca di HP. */
+export const NOTE = { width: 400, max: 36, min: 30, line: 42, gap: 84 };
+/** Ukuran huruf penjelasan yang muat buat semua barang di satu halaman. */
+export const noteSize = (notes) => Math.min(fitSans(notes.map(([kind]) => kind), { max: NOTE.max, width: NOTE.width }), fitSans(notes.map(([, detail]) => detail), { max: NOTE.max, width: NOTE.width, weight: 500 }));
 
 /**
  * Satu halaman carousel: disusun jadi outfit kalau barangnya cocok, selain itu jadi kotak-kotak.
  * `grid` = selalu kotak-kotak, buat Carousel satu kategori. `codes` = sisain tempat buat Kode Produk di bawah nomornya.
+ * `notes` = penjelasan dua baris per nomor. Cuma baris yang ada penjelasannya yang dikasih tempat tambahan.
  */
-export function pageLayout(numbers, items, { grid = false, codes = false } = {}) {
+export function pageLayout(numbers, items, { grid = false, codes = false, notes = {} } = {}) {
   const kinds = numbers.map((number) => items[number].kind);
   const count = (kind) => kinds.filter((item) => item === kind).length;
   const extras = numbers.filter((number) => !SLOTS[items[number].kind]);
@@ -230,7 +266,6 @@ export function pageLayout(numbers, items, { grid = false, codes = false } = {})
     return { kind: 'around', placed: [place(pants, PANTS), ...tops.map((number, i) => place(number, { x: AROUND[i][0], y: AROUND[i][1], width: 262, height: 300, wear: 'Atasan', cm: 4.3 }))] };
   }
 
-  const foot = 60 + (codes ? CODE.gap : 0);
   const columns = numbers.length <= 6 ? (numbers.length <= 2 ? 1 : 2) : 3;
   const width = FULL.width / columns;
   const biggest = Math.max(...numbers.map((number) => bulk(items[number])));
@@ -238,23 +273,26 @@ export function pageLayout(numbers, items, { grid = false, codes = false } = {})
   // Baris yang isinya baju dapat tempat lebih tinggi daripada baris barang kecil.
   const rows = Array.from({ length: Math.ceil(numbers.length / columns) }, (_, i) => numbers.slice(i * columns, (i + 1) * columns));
   const shares = rows.map((row) => Math.max(...row.map(size)));
-  const heights = shares.map((share) => (FULL.height * share) / shares.reduce((sum, value) => sum + value, 0));
-  // Di satu baris, barang yang aslinya lebih besar dapat kolom lebih lebar. Kalau ada kodenya, kolomnya sama lebar supaya kodenya muat.
-  const cells = rows.map((row) => row.map((number) => (codes ? width : (row.length * width * size(number)) / row.reduce((sum, other) => sum + size(other), 0))));
+  const noted = rows.map((row) => (row.some((number) => notes[number]) ? NOTE.gap : 0));
+  const foots = noted.map((gap) => 60 + (codes ? CODE.gap : 0) + gap);
+  const free = FULL.height - noted.reduce((sum, gap) => sum + gap, 0);
+  const heights = shares.map((share, r) => (free * share) / shares.reduce((sum, value) => sum + value, 0) + noted[r]);
+  // Di satu baris, barang yang aslinya lebih besar dapat kolom lebih lebar. Kalau ada kode atau penjelasannya, kolomnya sama lebar supaya teksnya muat.
+  const cells = rows.map((row, r) => row.map((number) => (codes || noted[r] ? width : (row.length * width * size(number)) / row.reduce((sum, other) => sum + size(other), 0))));
   // Tiga kolom dibikin lebih sempit supaya kolom kanannya nggak kena tombol like.
   const wide = (cell) => Math.min(cell * (columns > 2 ? 0.88 : 0.93), 520);
-  const side = Math.min(wide(Math.max(...cells.flat())), Math.max(...heights) - foot - 50);
+  const side = Math.min(wide(Math.max(...cells.flat())), Math.max(...heights.map((height, r) => height - foots[r])) - 50);
   return {
     kind: 'grid',
     placed: rows.flatMap((row, r) =>
       row.map((number, i) => {
         const before = cells[r].slice(0, i).reduce((sum, value) => sum + value, 0);
         const x = (FULL.width - row.length * width) / 2 + before + cells[r][i] / 2;
-        const room = { width: wide(cells[r][i]), height: Math.min(heights[r] - foot - 50, 520) };
+        const room = { width: wide(cells[r][i]), height: Math.min(heights[r] - foots[r] - 50, 520) };
         const full = contain(items[number].ratio, room.width, room.height);
         const scale = Math.min(1, (side * size(number)) / Math.sqrt(full.w * full.h), (side * 1.05 * size(number)) / Math.max(full.w, full.h));
         const [w, h] = [full.w * scale, full.h * scale];
-        const y = heights.slice(0, r).reduce((sum, value) => sum + value, 0) + (heights[r] - foot) / 2;
+        const y = heights.slice(0, r).reduce((sum, value) => sum + value, 0) + (heights[r] - foots[r]) / 2;
         return { number, x, y, w, h, r: tilt(number), label: [x, y + h / 2 + 36] };
       }),
     ),

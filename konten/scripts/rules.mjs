@@ -1,4 +1,4 @@
-import { chatTiming, fitSans, FPS, HIS_HER_TEXT, PALETTES, wrap } from '../src/layout.js';
+import { chatTiming, fitSans, FPS, HIS_HER_TEXT, isPerfume, NOTE, noteSize, PALETTES, wrap } from '../src/layout.js';
 import { daysBetween } from './sheet.mjs';
 
 export const GACHA_KINDS = { Her: ['Atasan', 'Bawahan', 'Sepatu', 'Tas'], His: ['Atasan', 'Bawahan', 'Sepatu', 'Aksesori'] };
@@ -69,6 +69,7 @@ export const underBudget = (price, budget) => price > 0 && price <= budget * 0.9
 export const isSoldOut = ({ note }) => /stok habis/i.test(note ?? '');
 const PRICE = /\b(rp\.?\s*\d|harga\w*|diskon|promo|gratis|murah|termurah|cashback|voucher|ongkir|\d+\s?(rb|ribu|k|jt|juta)\b|\d+\s?%)/i;
 const EMOJI = /\p{Extended_Pictographic}/u;
+const LINK = /https?:|www\.|\blink\b|[a-z0-9]\.(app|com|co|id|ee|net)\b/i;
 
 /** Barang yang boleh diacak di gacha, per jenis. */
 export const gachaPool = (items, category, kind) =>
@@ -98,20 +99,19 @@ export function numbersOf(spec) {
   return (spec.pages ?? []).flat();
 }
 
-/** Caption siap tempel. Link-nya ditulis utuh karena di TikTok iPhone bisa disalin. */
-export function captionText(spec, items) {
-  const list = (numbers) => numbers.map((number) => `${number} ${items[number].name}: ${items[number].url}`).join('\n');
-  const links = spec.format === 'Dirombak' ? `Sesudah dirombak:\n${list(AFTER.map((slot) => spec.after[slot]))}\n\nSebelumnya:\n${list(BEFORE.map((slot) => spec.before[slot]))}` : list(numbersOf(spec));
-  const parts =
-    spec.format === 'Gacha'
-      ? [`Outfit terakhir di video:\n${links}`, 'Dapat nomor lain? Ketik nomornya di hisnherfinds.vercel.app']
-      : [links, 'Semua barang ada di hisnherfinds.vercel.app, tinggal ketik nomornya'];
-  return `${[spec.caption.trim(), ...parts, spec.hashtags.join(' ')].join('\n\n')}\n`;
+/**
+ * Caption siap tempel: satu kalimat, cara belinya, lalu hashtag. Sengaja tanpa link dan alamat web, karena
+ * TikTok nganggep URL tanda promosi dan akun affiliate yang rame nggak ada yang naruh link di caption.
+ */
+export function captionText(spec) {
+  const line = spec.caption.trim();
+  const how = spec.format === 'Carousel' ? 'Cara belinya ada di slide terakhir.' : 'Nomor barangnya ada di akhir video.';
+  return `${line}${/[\p{L}\p{N}]$/u.test(line) ? '.' : ''} ${how}\n\n${spec.hashtags.join(' ')}\n`;
 }
 
 /** Teks yang kelihatan penonton, termasuk caption. */
 const textsOf = (spec) =>
-  [spec.postTitle, spec.title, spec.who, spec.tag, spec.messages?.map((message) => message.text), spec.texts, spec.items?.map((item) => item.text), spec.answer, spec.punch, spec.close, Object.values(spec.lines ?? {}), spec.caption].flat(2).filter(Boolean);
+  [spec.postTitle, spec.title, spec.who, spec.tag, spec.messages?.map((message) => message.text), spec.texts, spec.items?.map((item) => item.text), spec.answer, spec.punch, spec.close, Object.values(spec.lines ?? {}), Object.values(spec.notes ?? {}), spec.caption].flat(2).filter(Boolean);
 
 const pair = (title, max) => Array.isArray(title) && title.length === 2 && title.every((line) => typeof line === 'string' && line.trim() && line.length <= max);
 
@@ -173,22 +173,51 @@ const CHECKS = {
     const dirty = chosen.filter((number) => NOT_CLEAN.includes(number));
     if (dirty.length) problem(`foto ${dirty.map((number) => `#${number}`).join(', ')} masih ada sisa background-nya`);
     if (!pages.flat().includes(spec.cover)) problem('cover harus salah satu nomor di pages');
+    if (['kategori', 'parfum'].includes(layout) && spec.title?.join(' ').trim().split(/\s+/).length > 5) problem('judul di cover maksimal 5 kata');
     if (layout === 'kategori') {
-      if (spec.title?.join(' ').trim().split(/\s+/).length > 5) problem('judul di cover maksimal 5 kata');
       if (pages.length < 1 || pages.length > 2 || pages.some((page) => page.length < 4 || page.length > 6)) problem('layout kategori isinya 1 atau 2 halaman, masing-masing 4 sampai 6 barang');
       const group = GROUPS[spec.group];
       const other = group ? chosen.filter((number) => !group(items[number])) : [];
       if (!group) problem(`group harus salah satu dari: ${Object.keys(GROUPS).join(', ')}`);
       if (other.length) problem(`${other.map((number) => `#${number} ${items[number].name}`).join(', ')} bukan ${spec.group}`);
+      // Kalau cuma parfumnya yang dijelasin, barang lain di halaman itu kelihatan kosong.
+      if (pages.some((page) => page.some((number) => isPerfume(items[number])) && !page.every((number) => isPerfume(items[number])))) problem('parfum jangan dicampur sama barang lain di satu halaman. Pakai layout "parfum", atau isi halamannya parfum semua');
+    } else if (layout === 'parfum') {
+      if (pages.length < 2 || pages.length > 4) problem('layout parfum isinya 2 sampai 4 halaman');
+      pages.forEach((page, i) => {
+        const clothes = page.filter((number) => !isPerfume(items[number]));
+        const amount = (kind) => clothes.filter((number) => items[number].kind === kind).length;
+        const rest = clothes.length - amount('Atasan') - amount('Bawahan') - amount('Sepatu');
+        if (page.length - clothes.length !== 1 || amount('Atasan') !== 1 || amount('Bawahan') !== 1 || amount('Sepatu') !== 1 || rest > 1 || amount('Dress')) problem(`halaman ${i + 1}: isinya satu parfum, satu Atasan, satu Bawahan, satu Sepatu, dan boleh satu barang tambahan`);
+        if (!['His', 'Her'].some((owner) => page.every((number) => [owner, 'Both'].includes(items[number].category)))) problem(`halaman ${i + 1}: his dan hers jangan dicampur dalam satu outfit`);
+      });
+      if (items[spec.cover] && !isPerfume(items[spec.cover])) problem('cover di layout parfum harus nomor parfumnya');
     } else if (layout === 'satu bawahan') {
       const kinds = (pages[0] ?? []).map((number) => items[number].kind);
       if (pages.length !== 1 || kinds.length !== 9 || kinds.filter((kind) => kind === 'Bawahan').length !== 1 || kinds.filter((kind) => kind === 'Atasan').length !== 8) problem('layout satu bawahan isinya 1 halaman: satu Bawahan dan delapan Atasan');
     } else if (layout === 'outfit') {
       if (pages.length < 1 || pages.length > 3 || pages.some((page) => page.length < 2 || page.length > 9)) problem('layout outfit isinya 1 sampai 3 halaman, masing-masing 2 sampai 9 barang');
-    } else problem('layout harus kategori, satu bawahan, atau outfit');
+    } else problem('layout harus kategori, parfum, satu bawahan, atau outfit');
+    const silent = ['kategori', 'parfum'].includes(layout) ? pages.flat().filter((number) => isPerfume(items[number]) && !spec.notes?.[number]) : [];
+    if (silent.length) problem(`${silent.map((number) => `#${number}`).join(', ')} parfum, jadi wanginya harus dijelasin di notes`);
+
+    for (const [number, note] of Object.entries(spec.notes ?? {})) {
+      if (!pages.flat().includes(Number(number))) problem(`notes #${number}: barangnya nggak ada di pages`);
+      else if (!pair(note, 40)) problem(`notes #${number} harus 2 teks: jenis wangi dan isinya`);
+      else {
+        if (noteSize([note]) < NOTE.min) problem(`notes #${number} kepanjangan, sekitar 25 huruf per baris`);
+        if (note.some((line) => EMOJI.test(line))) problem('jangan pakai emoji di slide');
+        // Semua katanya harus ada di Catatan, supaya nggak ada wangi karangan.
+        const words = (text) => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+        const known = new Set(words(items[number].note ?? ''));
+        const made = words(note.join(' ')).filter((word) => !known.has(word));
+        if (made.length) problem(`notes #${number}: "${made.join(', ')}" nggak tertulis di kolom Catatan`);
+      }
+    }
 
     const budgets = [budgetOf(spec.title?.join(' ')), budgetOf(spec.postTitle)];
     if (budgets[0] !== budgets[1]) problem('budget di title dan postTitle harus sama');
+    if (budgetOf(spec.caption) && budgetOf(spec.caption) !== budgets[0]) problem('budget di caption harus sama dengan judulnya');
     const over = budgets[0] ? pages.flat().filter((number) => !underBudget(items[number].price, budgets[0])) : [];
     if (over.length) problem(`harga ${over.map((number) => `#${number}`).join(', ')} kurang dari 10% di bawah batas judulnya, atau kosong di sheet`);
   },
@@ -265,8 +294,10 @@ export function checkSpec(spec, items, history = []) {
   CHECKS[spec.format](spec, problem, items);
   if (!NO_PALETTE.includes(spec.format) && !PALETTES[spec.palette]) problem(`palette harus salah satu dari ${Object.keys(PALETTES).join(', ')}`);
   if (!spec.theme?.trim()) problem('theme belum diisi');
-  if (!spec.caption?.trim() || spec.caption.length > 200) problem('caption harus diisi, maksimal 200 huruf');
-  if (!Array.isArray(spec.hashtags) || spec.hashtags.length < 2 || spec.hashtags.length > 5 || spec.hashtags.some((tag) => !/^#[\p{L}\p{N}_]+$/u.test(tag))) problem('hashtags harus 2 sampai 5, diawali #');
+  if (!spec.caption?.trim() || spec.caption.length > 90) problem('caption harus diisi, maksimal 90 huruf');
+  if (LINK.test([spec.caption, ...(spec.hashtags ?? [])].join(' '))) problem('caption jangan berisi link, alamat web, atau kata "link"');
+  if (!Array.isArray(spec.hashtags) || spec.hashtags.length < 4 || spec.hashtags.length > 5 || spec.hashtags.some((tag) => !/^#[\p{L}\p{N}_]+$/u.test(tag))) problem('hashtags harus 4 atau 5, diawali #');
+  if (spec.hashtags?.some((tag) => /murah/i.test(tag)) && !(spec.format === 'Carousel' && budgetOf(spec.postTitle))) problem('hashtag "murah" cuma boleh kalau judulnya pakai budget');
 
   // Soft flask buat minum malam atau kaos kaki lari buat kedinginan itu salah pakai. Di Dirombak justru itu leluconnya.
   if (spec.format !== 'Dirombak') {
@@ -276,9 +307,9 @@ export function checkSpec(spec, items, history = []) {
     if (misused.length) problem(`${misused.map((number) => `#${number} ${items[number].name}`).join(', ')} itu barang olahraga, jadi situasinya harus soal lari, gym, atau olahraga`);
   }
 
-  // Budget cuma boleh di judul Carousel.
-  const titles = spec.format === 'Carousel' ? [spec.title?.join(' '), spec.postTitle] : [];
-  const texts = [...titles.filter(Boolean).map((text) => text.replace(BUDGET, '')), ...textsOf(spec).filter((text) => !titles.length || (text !== spec.postTitle && !spec.title?.includes(text)))];
+  // Budget cuma boleh di judul dan caption Carousel.
+  const titles = spec.format === 'Carousel' ? [spec.title?.join(' '), spec.postTitle, spec.caption] : [];
+  const texts = [...titles.filter(Boolean).map((text) => text.replace(BUDGET, '')), ...textsOf(spec).filter((text) => !titles.length || (![spec.postTitle, spec.caption].includes(text) && !spec.title?.includes(text)))];
   for (const text of texts) if (PRICE.test(text)) problem(`jangan nyebut harga atau promo: "${text.trim()}"`);
 
   const date = dateOf(spec.folder);
