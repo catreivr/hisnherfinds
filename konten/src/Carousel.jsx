@@ -1,6 +1,6 @@
 import { AbsoluteFill, Img, staticFile } from 'remotion';
 import { Cloth, Cover, FindIt, INK, Page, sans } from './binder.jsx';
-import { CAROUSEL_PALETTE, CODE, fit, fitSans, isPerfume, NOTE, noteSize, pageLayout, PALETTES, scentLayout } from './layout.js';
+import { CAROUSEL_PALETTE, CODE, fit, fitSans, isPerfume, NOTE, noteSize, pageLayout, PALETTES, priceText, scentLayout, TAG } from './layout.js';
 
 // Halaman pertama ringnya di kanan, berikutnya di kiri, jadi pas di-swipe terasa kayak balik halaman.
 const right = { side: 'right', inset: { left: 62, right: 78, top: 84, bottom: 84 }, rings: [150, 591, 1032] };
@@ -17,6 +17,14 @@ const Note = ({ x, y, size, children: [kind, detail] }) => (
   </div>
 );
 
+/** Nomor barang dan harganya. */
+const Tag = ({ number, price, label: [x, y], stack }) => (
+  <div style={{ position: 'absolute', left: x, top: y - TAG.line / 2, translate: { left: '0', right: '-100%' }[stack] ?? '-50%', display: 'flex', flexDirection: stack ? 'column' : 'row', alignItems: { left: 'flex-start', right: 'flex-end' }[stack] ?? 'center', columnGap: TAG.gap, fontFamily: sans, lineHeight: `${TAG.line}px`, color: INK, whiteSpace: 'nowrap' }}>
+    <span style={{ fontWeight: 500, fontSize: TAG.number }}>({number})</span>
+    {price && <span style={{ fontWeight: 800, fontSize: TAG.price, letterSpacing: '-.02em' }}>{priceText(price)}</span>}
+  </div>
+);
+
 const Items = ({ numbers, items, notes, layout, style }) => {
   const grid = layout === 'kategori';
   const list = grid ? numbers.map((number) => items[number].code).filter(Boolean) : [];
@@ -25,10 +33,10 @@ const Items = ({ numbers, items, notes, layout, style }) => {
   const { placed } = layout === 'parfum' ? scentLayout(numbers, items) : pageLayout(numbers, items, { grid, codes, notes: grid ? notes : {} });
   return (
     <div style={{ position: 'absolute', width: 860, height: 1330, ...style }}>
-      {placed.map(({ number, x, y, w, h, r, label }) => (
+      {placed.map(({ number, x, y, w, h, r, label, stack }) => (
         <div key={number}>
           <Img src={staticFile(`${number}.webp`)} style={{ position: 'absolute', left: x, top: y, width: w, height: h, translate: '-50% -50%', rotate: `${r}deg`, filter: 'drop-shadow(0 3px 5px rgba(45,22,12,.34))' }} />
-          <div style={{ position: 'absolute', left: label[0], top: label[1], translate: '-50% -50%', fontFamily: sans, fontWeight: 500, fontSize: 42, color: INK }}>({number})</div>
+          <Tag number={number} price={items[number].price} label={label} stack={stack} />
           {grid && notes[number] && (
             <Note x={label[0]} y={label[1] + 28} size={noteSize(explained)}>
               {notes[number]}
@@ -78,7 +86,7 @@ export const Slide = ({ page, title, cover, pages, items, notes = {}, example, l
     )}
     {page > pages.length && (
       <Page {...left}>
-        <FindIt number={example} name={items[example].name} category={items[example].category} code={layout === 'kategori' ? items[example].code : undefined} style={{ left: 100, top: 90 }} />
+        <FindIt number={example} name={items[example].name} category={items[example].category} code={layout === 'kategori' ? items[example].code : undefined} price={priceText(items[example].price)} style={{ left: 100, top: 90 }} />
       </Page>
     )}
   </AbsoluteFill>

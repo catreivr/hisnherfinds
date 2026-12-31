@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { bodyAt, chatTiming, CODE, cowokCewekLayout, cowokCewekTiming, gachaStep, inSafe, itemBox, NOTE, PAGE, pageLayout, SAFE, SAFE_SLIDE, scentLayout, wrap } from '../src/layout.js';
+import { bodyAt, chatTiming, CODE, cowokCewekLayout, cowokCewekTiming, gachaStep, inSafe, itemBox, NOTE, PAGE, pageLayout, priceText, SAFE, SAFE_SLIDE, scentLayout, tagBoxes, wrap } from '../src/layout.js';
 import { readLinks, rupiah } from './barang-baru.mjs';
 import { shapeOf } from './photos.mjs';
 import { captionText, checkRequest, checkSpec, fillSlots, gachaPool, numbersOf, productCode } from './rules.mjs';
 import { isoDate, parseCsv, parseNumbers, table } from './sheet.mjs';
 
 const contoh = JSON.parse(readFileSync(new URL('../src/contoh.json', import.meta.url), 'utf8'));
-const item = (kind, category = 'Her') => ({ name: 'x', kind, category, ratio: 1 });
+const item = (kind, category = 'Her') => ({ name: 'x', kind, category, ratio: 1, price: 150_000 });
 const items = {
   1: item('Atasan'), 2: item('Atasan'), 3: item('Atasan'), 4: item('Bawahan'), 5: item('Bawahan'), 6: item('Bawahan'),
   7: item('Sepatu'), 8: item('Sepatu'), 9: item('Sepatu'), 10: item('Tas'), 11: item('Tas'), 12: item('Tas'),
@@ -89,17 +89,25 @@ test('layout parfum: satu parfum dan satu outfit per halaman', () => {
   assert.match(change({ cover: 13 }), /cover di layout parfum/);
 });
 
+// Tulisan harga paling lebar yang mungkin muncul.
+const WIDEST = 1_940_000;
+test('harga di slide disingkat, dan wajib ada di sheet', () => {
+  assert.deepEqual([66_310, 188_000, 999_600, 1_319_000, 2_000_000, null].map(priceText), ['Rp66rb', 'Rp188rb', 'Rp1jt', 'Rp1,32jt', 'Rp2jt', null]);
+  assert.match(checkSpec(carousel, { ...items, 2: { ...items[2], price: null } }).join(), /harga #2 kosong/);
+  assert.deepEqual(checkSpec(chat, Object.fromEntries(Object.entries(items).map(([number, entry]) => [number, { ...entry, price: null }]))), []);
+});
+
 test('layout parfum masuk area aman dan nomornya nggak saling nabrak', () => {
   const slide = (x, y) => [PAGE.left + x * PAGE.scale, PAGE.top + y * PAGE.scale];
   for (const top of [0.75, 0.9, 1.05]) for (const pants of [0.4, 0.5, 0.7]) for (const shoes of [0.75, 1.6, 2.3]) for (const bottle of [0.35, 0.56, 1]) for (const extra of [0.5, 1, 1.4]) {
     const page = { 11: { kind: 'Atasan', name: 'Boxy Jacket', category: 'His', ratio: top, hem: 0.97, clean: true }, 12: { kind: 'Bawahan', ratio: pants }, 13: { kind: 'Sepatu', ratio: shoes }, 14: { kind: 'Lainnya', name: 'Blue Perfume', ratio: bottle }, 15: { kind: 'Tas', ratio: extra } };
-    const boxes = scentLayout([14, 11, 12, 13, 15], page).placed.map(({ number, x, y, w, h, label }) => ({ number, item: [x - w / 2, y - h / 2, x + w / 2, y + h / 2], label: [label[0] - 48, label[1] - 22, label[0] + 48, label[1] + 22] }));
-    for (const { number, item: thing, label } of boxes) for (const box of [thing, label]) {
+    const boxes = scentLayout([14, 11, 12, 13, 15], page).placed.map(({ number, x, y, w, h, label, stack }) => ({ number, item: [x - w / 2, y - h / 2, x + w / 2, y + h / 2], labels: tagBoxes({ number: number + 100, label, stack }, WIDEST) }));
+    for (const { number, item: thing, labels } of boxes) for (const box of [thing, ...labels]) {
       const [[left, topEdge], [right, bottom]] = [slide(box[0], box[1]), slide(box[2], box[3])];
       assert.ok(inSafe({ left, top: topEdge, right, bottom }, SAFE_SLIDE), `${number} keluar`);
       assert.ok(box[1] > 215, `${number} kena tulisan wanginya`);
     }
-    for (const a of boxes) for (const b of boxes) if (a !== b) for (const box of [b.item, b.label]) assert.ok(a.label[2] <= box[0] || box[2] <= a.label[0] || a.label[3] <= box[1] || box[3] <= a.label[1], `nomor ${a.number} nabrak ${b.number}`);
+    for (const a of boxes) for (const b of boxes) if (a !== b) for (const box of [b.item, ...b.labels]) for (const label of a.labels) assert.ok(label[2] <= box[0] || box[2] <= label[0] || label[3] <= box[1] || box[3] <= label[1], `nomor ${a.number} nabrak ${b.number}`);
   }
 });
 
@@ -330,10 +338,13 @@ test('semua barang dan nomor di carousel masuk area aman TikTok', () => {
   const kinds = [['Atasan', 'Bawahan', 'Sepatu', 'Tas', 'Aksesori', 'Aksesori'], ['Dress', 'Sepatu', 'Tas', 'Aksesori', 'Lainnya'], ['Bawahan', ...Array(8).fill('Atasan')], ...Array.from({ length: 8 }, (_, i) => Array(i + 2).fill('Aksesori'))];
   for (const ratio of [0.2, 0.6, 1, 1.6, 4]) for (const list of kinds) {
     const page = Object.fromEntries(list.map((kind, i) => [i + 10, { kind, ratio }]));
-    for (const { number, x, y, w, h, label } of pageLayout(Object.keys(page).map(Number), page).placed) {
+    const { placed } = pageLayout(Object.keys(page).map(Number), page);
+    for (const { number, x, y, w, h, label, stack } of placed) {
       assert.ok(inSafe(onSlide([x - w / 2, y - h / 2, x + w / 2, y + h / 2]), SAFE_SLIDE), `${page[number].kind} rasio ${ratio} keluar`);
-      assert.ok(inSafe(onSlide([label[0] - 48, label[1] - 22, label[0] + 48, label[1] + 22]), SAFE_SLIDE), `nomor ${page[number].kind} rasio ${ratio} keluar`);
+      for (const box of tagBoxes({ number: number + 100, label, stack }, WIDEST)) assert.ok(inSafe(onSlide(box), SAFE_SLIDE), `nomor atau harga ${page[number].kind} rasio ${ratio} keluar`);
     }
+    const tags = placed.map(({ number, label, stack }) => tagBoxes({ number: number + 100, label, stack }, WIDEST));
+    for (const [i, a] of tags.entries()) for (const b of tags.slice(i + 1)) for (const one of a) for (const two of b) assert.ok(one[2] <= two[0] || two[2] <= one[0] || one[3] <= two[1] || two[3] <= one[1], `harga saling nabrak, ${list.join(' ')} rasio ${ratio}`);
   }
 });
 

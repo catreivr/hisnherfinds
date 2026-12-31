@@ -14,7 +14,7 @@ Semua perintah dijalankan dari folder `konten/`.
 4. **Lihat `cek.jpg`** sendiri dulu. Yang dicek: barang kepotong, teks tabrakan, teks susah dibaca, kombinasi yang aneh, **ukuran barang yang nggak masuk akal di badan** (lihat Proporsi barang), dan **semua teks, nomor, dan barang ada di dalam garis hijau** (area aman TikTok). Garisnya cuma ada di `cek.jpg`, nggak ikut di hasil.
 5. **Suruh Pemeriksa menilai** lewat subagent baru (lihat Pemeriksa).
 6. **Catat di tab Konten** begitu satu konten selesai, jangan ditumpuk di akhir.
-7. **Tutup dengan laporan pendek:** konten apa yang siap dan jam postingnya, mana yang gagal dan kenapa, dan data barang yang perlu dilengkapi. Selalu ingetin pemilik buat nyalain **Disclose post content** dan milih **Branded content** pas upload. Tanpa itu, TikTok bisa nandain post-nya "Undisclosed" dan nggak masukin ke For You.
+7. **Tutup dengan laporan pendek:** konten apa yang siap dan jam postingnya, mana yang gagal dan kenapa, dan data barang yang perlu dilengkapi. Selalu ingetin pemilik buat nyalain **Disclose post content** dan milih **Branded content** pas upload. Tanpa itu, TikTok bisa nandain post-nya "Undisclosed" dan nggak masukin ke For You. Ingetin juga buat milih musik dari **Sounds → Commercial sounds**, karena konten promosi cuma boleh pakai musik dari situ.
 
 Nama folder: `<tanggal>-<format>-<tema singkat>`, huruf kecil, misalnya `2026-12-30-carousel-atasan-cewek`. Tanggalnya wajib di depan, karena skrip ngitung jarak barang dan tema dari situ. Kalau kontennya berakhir `Gagal`, ganti nama foldernya jadi `gagal-<nama lama>` dan tulis nama itu di kolom Hasil, supaya barangnya nggak dihitung udah tayang.
 
@@ -67,7 +67,9 @@ Tiap hari dua konten: **satu Carousel (posting 16.00) dan satu video (posting 19
 
 - **Bahasa:** Indonesia sehari-hari, kayak orang beneran ngobrol. Pakai "aku" dan "kamu".
 - **"Him" dan "her" buat orangnya, "his" dan "hers" buat kepunyaan.** "His" cuma boleh nempel sebelum barang, kayak "his jacket", atau buat jawab "punya siapa". Jadi yang ngomong itu him, bukan his. Di `konten.json`, isian `from`, `owner`, dan `of` tetap ditulis `his` atau `her`, nanti di layar diubah otomatis.
-- **Harga per barang nggak pernah disebut**, termasuk diskon, promo, "murah", atau "gratis". Penonton sengaja dibikin penasaran biar buka webnya.
+- **Harga per barang cuma tampil di slide Carousel**, dan skrip yang nulis dari kolom Price di sheet. Bentuknya disingkat, misalnya "Rp188rb", dan slide terakhir nyebut harganya bisa berubah. Jadi nggak perlu ditulis di `konten.json`. Barang yang Price-nya kosong ditolak di Carousel.
+- **Jangan nulis harga, diskon, promo, "murah", atau "gratis" sendiri** di judul, kalimat, atau caption. Video tetap tanpa harga, biar orang penasaran dan buka webnya.
+- **Harga di satu halaman jangan kejauhan.** Karena harganya kelihatan, satu barang Rp900 ribuan di tengah barang Rp100 ribuan bikin pilihannya kelihatan mahal. Pilih yang kisarannya mirip, kecuali barang mahal itu memang topiknya, kayak parfum.
 - **Budget cuma boleh di judul dan caption Carousel**, ditulis "under 100k" atau "under 200k", paling banyak sekali seminggu. Semua barangnya harus minimal 10% di bawah batas itu, dan skrip udah ngecek. Tulisannya harus sama di `title`, `postTitle`, dan `caption` kalau disebut di situ.
 - **Kelebihan barang cuma boleh disebut kalau ada di kolom Catatan** tab Affiliate. Warna dan bentuk yang kelihatan di foto boleh. Bahan, ukuran, kenyamanan, dan keaslian jangan dikarang.
 - **Parfum harus dijelasin wanginya**, di format apa pun. Di Carousel lewat `notes`, di Chat lewat pesannya, dan di format lain lewat `text` barangnya.
@@ -240,6 +242,7 @@ Konten utama. Satu post isinya **satu kategori**: slide judul, 1 atau 2 halaman 
 - `cover`: satu nomor dari `pages` yang fotonya paling menarik dan paling mewakili judulnya.
 - `postTitle`: isi kolom judul di TikTok, maksimal 90 huruf, tanpa hashtag dan link. Sebut kategori barangnya biar gampang dicari, dan jangan sama persis dengan `caption`. Hasilnya disimpan di `judul.txt`.
 - **`notes`: wajib buat parfum**, karena wanginya nggak kelihatan dari botol. Isinya dua baris per nomor, jenis wangi lalu 2 atau 3 isinya, misalnya `"notes": { "121": ["wangi hangat manis", "kayu manis, vanila"] }`. Paling panjang sekitar 25 huruf per baris. Semua katanya harus ada di Catatan, dan pilih yang orang awam kebayang baunya (vanila, lemon, kayu manis), bukan istilah kayak "praline" atau "aquatic". Di layout `parfum` tampil besar di atas slide, di `kategori` di bawah nomornya. Kalau dua parfum jenis wanginya sama, isinya harus kelihatan bedanya.
+- **Harga** tampil otomatis di sebelah atau di bawah nomor. Cek di `cek.jpg` kalau semuanya kebaca dan nggak nabrak barang lain.
 - **Kode Produk** tampil otomatis di bawah nomor kalau udah diisi di sheet. Slide terakhir ngajarin cara nyari kodenya di Shopee, atau nomornya di web kalau belum ada kode.
 - **Kategori mana:** lihat "Bahan Carousel satu kategori" dari `data.mjs`. Pilih yang siapnya minimal 4, idealnya 8 sampai 12, dan yang tanggal "terakhir"-nya paling lama. Boleh dipersempit asal pilihannya cukup, misalnya "Atasan putih".
 - **Kado buat cowok** dua kali seminggu sampai Valentine, asal barangnya cukup. Tiap kali harus beda barang dan beda sudutnya, misalnya yang suka lari atau yang kerja kantoran.
@@ -250,6 +253,10 @@ Ada empat `layout`:
 - `parfum`: 2 sampai 4 halaman, masing-masing satu parfum sama outfit yang cocok: satu Atasan, satu Bawahan, satu Sepatu, dan boleh satu aksesori atau tas. Warna outfitnya disenadain sama botolnya, dan wangi manis diselang-seling sama yang segar. `cover` diisi nomor parfumnya, nanti atasannya ikut tampil. `group` nggak perlu diisi. Pakai ini tiap bikin konten parfum. Contohnya di `hasil/2026-12-31-carousel-parfum-sesuai-outfit`.
 - `satu bawahan`: satu Bawahan di tengah, dikelilingi delapan Atasan. Seminggu sekali tiap Sabtu, dan skrip ngingetin. Semua atasannya harus cocok sama bawahannya. Halamannya cuma muat nomor, jadi Kode Produknya nggak tampil.
 - `outfit`: 1 sampai 3 halaman outfit campur, 2 sampai 9 barang per halaman. Cuma kalau pemilik minta.
+
+### Cara beli, yang di-pin
+
+Carousel lima slide yang di-pin pemilik di profil. Bukan konten harian, jadi nggak dicatat di tab Konten. Dibikin ulang pakai `node scripts/cara-beli.mjs`, cuma kalau pemilik minta atau tampilan web-nya berubah. Screenshot webnya ada di `public/cara-beli-depan.webp` dan `public/cara-beli-hasil.webp`, hasilnya di `hasil/cara-beli`.
 
 ### Isi Tas
 

@@ -1,16 +1,16 @@
 // node scripts/make.mjs <folder>: periksa hasil/<folder>/konten.json, lalu render video atau slide-nya.
 // --cek cuma memeriksa isinya, --caption cuma menulis ulang caption.txt dan judul.txt.
 import { execFile } from 'node:child_process';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { mkdtemp, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
-import { createServer } from 'node:net';
-import { homedir, tmpdir } from 'node:os';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { bundle } from '@remotion/bundler';
 import { ensureBrowser, renderMedia, renderStill, selectComposition } from '@remotion/renderer';
 import { SAFE, SAFE_SLIDE } from '../src/layout.js';
+import { findBrowser, freePort } from './browser.mjs';
 import { bodyShape, contactSheet } from './photos.mjs';
 import { captionText, checkSpec, gachaPool, GACHA_KINDS, isBrooch, numbersOf } from './rules.mjs';
 import { localDate } from './sheet.mjs';
@@ -54,8 +54,8 @@ const sized = async (list) =>
   Object.fromEntries(
     await Promise.all(
       list.map(async (number) => {
-        const { name, category, kind, ratio, code } = items[number];
-        return [number, { name, category, kind, ratio, code, ...(await bodyShape(number, kind)) }];
+        const { name, category, kind, ratio, code, price } = items[number];
+        return [number, { name, category, kind, ratio, code, price, ...(await bodyShape(number, kind)) }];
       }),
     ),
   );
@@ -81,24 +81,6 @@ const PROPS = {
   // Contoh di slide terakhir didahuluin yang udah ada kodenya, supaya orang lihat cara pakainya.
   Carousel: async () => ({ title: spec.title, cover: spec.cover, pages: spec.pages, layout: spec.layout ?? 'kategori', notes: spec.notes ?? {}, example: spec.example ?? numbers.find((number) => items[number].code) ?? spec.cover, items: await sized(numbers) }),
 };
-
-/** Pakai Chrome milik Playwright kalau ada, selain itu Remotion mengunduh punya sendiri. */
-function findBrowser() {
-  const root = join(process.env.LOCALAPPDATA ?? join(homedir(), 'AppData', 'Local'), 'ms-playwright');
-  if (!existsSync(root)) return null;
-  const versions = readdirSync(root).filter((name) => name.startsWith('chromium_headless_shell-')).sort();
-  return versions.map((name) => join(root, name, 'chrome-headless-shell-win64', 'chrome-headless-shell.exe')).findLast((file) => existsSync(file)) ?? null;
-}
-
-/** Port kosong pilihan Windows sendiri. Bawaan Remotion (3000-3100) kadang dikunci Windows, jadi rendernya gagal. */
-const freePort = () =>
-  new Promise((resolve, reject) => {
-    const server = createServer().on('error', reject);
-    server.listen(0, () => {
-      const { port } = server.address();
-      server.close(() => resolve(port));
-    });
-  });
 
 const target = path(`hasil/${folder}`);
 const work = await mkdtemp(join(tmpdir(), 'konten-'));

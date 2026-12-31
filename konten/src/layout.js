@@ -52,9 +52,12 @@ const WIDTHS = {
 };
 const SPACING = { 500: 0.03, 800: 0.05 };
 
+/** Lebar satu baris teks dibanding ukuran hurufnya. */
+const textWidth = (line, weight) => [...line].reduce((sum, char) => sum + (WIDTHS[weight][char.charCodeAt(0) - 32] ?? 70) / 100 - SPACING[weight], 0);
+
 /** Sama seperti `fit`, tapi pakai lebar huruf asli. Dipakai juga oleh pemeriksa isi supaya teks yang kepanjangan ditolak. */
 export function fitSans(lines, { max, width, weight = 800 }) {
-  const widest = Math.max(...lines.map((line) => [...line].reduce((sum, char) => sum + (WIDTHS[weight][char.charCodeAt(0) - 32] ?? 70) / 100 - SPACING[weight], 0)), 0.1);
+  const widest = Math.max(...lines.map((line) => textWidth(line, weight)), 0.1);
   return Math.min(max, Math.floor(width / (widest * 1.04)));
 }
 
@@ -103,6 +106,27 @@ export function gachaStep(length, seed) {
   const gcd = (a, b) => (b ? gcd(b, a % b) : a);
   const steps = Array.from({ length }, (_, i) => i).filter((step) => step > 1 && step < length - 1 && gcd(step, length) === 1);
   return steps.length ? steps[seed % steps.length] : 1;
+}
+
+/** Harga singkat buat slide: Rp188rb atau Rp1,94jt. Null kalau harganya kosong. */
+export function priceText(price) {
+  if (!price) return null;
+  const thousands = Math.round(price / 1000);
+  return thousands < 1000 ? `Rp${thousands}rb` : `Rp${String(Math.round(price / 10_000) / 100).replace('.', ',')}jt`;
+}
+
+/** Nomor dan harga di slide. Sebaris di bawah barang, atau ditumpuk (`stack`) di sampingnya kalau disusun jadi outfit. */
+export const TAG = { number: 42, price: 38, gap: 12, line: 46 };
+/** Kotak yang dipakai nomor dan harganya, buat ngecek area aman dan tabrakan. */
+export function tagBoxes({ number, label: [x, y], stack }, price) {
+  const text = priceText(price);
+  const sizes = [textWidth(`(${number})`, 500) * TAG.number * 1.04, text ? textWidth(text, 800) * TAG.price * 1.04 : 0];
+  const row = (width, top, align) => {
+    const left = x - width * { left: 0, center: 0.5, right: 1 }[align];
+    return [left, top - 22, left + width, top + 22];
+  };
+  if (!stack) return [row(sizes[0] + (text ? TAG.gap + sizes[1] : 0), y, 'center')];
+  return [row(sizes[0], y, stack), ...(text ? [row(sizes[1], y + TAG.line, stack)] : [])];
 }
 
 const FULL = { width: 860, height: 1330 };
@@ -200,7 +224,7 @@ const SCENT_SLOTS = {
   Atasan: { ...SCENT_WORN.Atasan, label: 'left' },
   Sepatu: { x: 300, y: 1212, width: 270, height: 170, mass: 205, label: 'right' },
   parfum: { x: 660, y: 500, width: 270, height: 470, label: 'below' },
-  lain: { x: 660, y: 985, width: 250, height: 270, mass: 250, label: 'below' },
+  lain: { x: 660, y: 1004, width: 250, height: 240, mass: 250, label: 'below' },
 };
 
 /** Satu halaman layout parfum: satu parfum dengan outfit yang cocok. Kanvasnya sama dengan `pageLayout`. */
@@ -210,12 +234,12 @@ export function scentLayout(numbers, items) {
   const placed = numbers.map((number) => {
     const slot = SCENT_SLOTS[slotOf(number)];
     const { width: w, height: h, y } = itemBox(items[number], slot);
-    const label =
-      slot.label === 'below' ? [slot.x, y + h / 2 + 36]
-      : slot.label === 'left' ? [Math.max(56, slot.x - w / 2 - 50), y - h / 2 + 50]
+    const [label, stack] =
+      slot.label === 'below' ? [[slot.x, y + h / 2 + 36]]
+      : slot.label === 'left' ? [[Math.max(122, slot.x - w / 2 - 8), y - h / 2 + 50], 'right']
       // Nomor celana di sela antara botol dan aksesori, supaya celana selebar apa pun nggak bikin nomornya nabrak.
-      : [slot.x + w / 2 + 52, slot.wear ? 812 : y];
-    return { number, x: slot.x, y, w, h, r: tilt(number) * (h > 440 ? 0.3 : 1), label };
+      : [[slot.x + w / 2 + 14, slot.wear ? 815 : y - 7], 'left'];
+    return { number, x: slot.x, y, w, h, r: tilt(number) * (h > 440 ? 0.3 : 1), label, stack };
   });
   // Bawahan ditaruh dulu supaya ujung atasan menutupi pinggangnya.
   return { kind: 'parfum', placed: placed.sort((a, b) => order.indexOf(slotOf(a.number)) - order.indexOf(slotOf(b.number))) };
@@ -246,11 +270,11 @@ export function pageLayout(numbers, items, { grid = false, codes = false, notes 
       const slot = SLOTS[items[number].kind] ?? EXTRAS[extras.indexOf(number)];
       const { width: w, height: h, y } = itemBox(items[number], slot);
       // Celana pendek yang lebar nomornya di bawah, supaya nggak nabrak nomor barang kecil di kanannya.
-      const label =
-        slot.label === 'below' || (slot.wear === 'Bawahan' && h < 500 && slot.x + w / 2 > 638) ? [slot.x, y + h / 2 + 36]
-        : slot.label === 'left' ? [Math.max(60, slot.x - w / 2 - 50), y - h / 2 + 56]
-        : [slot.x + w / 2 + 52, y + Math.min(h / 2, 200) - 20];
-      return { number, x: slot.x, y, w, h, r: tilt(number) * (h > 500 ? 0.3 : 1), label, order: order.indexOf(items[number].kind) };
+      const [label, stack] =
+        slot.label === 'below' || (slot.wear === 'Bawahan' && h < 500 && slot.x + w / 2 > 638) ? [[Math.min(slot.x, 766), y + h / 2 + 36], 'center']
+        : slot.label === 'left' ? [[Math.max(124, slot.x - w / 2 - 8), y - h / 2 + 56], 'right']
+        : [[Math.min(slot.x + w / 2 + 14, 704), slot.wear ? y + Math.min(h / 2, 200) - 20 : y - TAG.line / 2], 'left'];
+      return { number, x: slot.x, y, w, h, r: tilt(number) * (h > 500 ? 0.3 : 1), label, stack, order: order.indexOf(items[number].kind) };
     });
     // Bawahan ditaruh dulu supaya ujung atasan menutupi pinggangnya.
     return { kind: 'outfit', placed: placed.sort((a, b) => (a.order < 0 ? 9 : a.order) - (b.order < 0 ? 9 : b.order)) };
