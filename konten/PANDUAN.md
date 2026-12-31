@@ -14,7 +14,7 @@ Semua perintah dijalankan dari folder `konten/`.
 4. **Lihat `cek.jpg`** sendiri dulu. Yang dicek: barang kepotong, teks tabrakan, teks susah dibaca, kombinasi yang aneh, **ukuran barang yang nggak masuk akal di badan** (lihat Proporsi barang), dan **semua teks, nomor, dan barang ada di dalam garis hijau** (area aman TikTok). Garisnya cuma ada di `cek.jpg`, nggak ikut di hasil.
 5. **Suruh Pemeriksa menilai** lewat subagent baru (lihat Pemeriksa).
 6. **Catat di tab Konten** begitu satu konten selesai, jangan ditumpuk di akhir.
-7. **Tutup dengan laporan pendek:** konten apa yang siap dan jam postingnya, mana yang gagal dan kenapa, dan data barang yang perlu dilengkapi.
+7. **Tutup dengan laporan pendek:** konten apa yang siap dan jam postingnya, mana yang gagal dan kenapa, dan data barang yang perlu dilengkapi. Selalu ingetin pemilik buat nyalain **Disclose post content** dan milih **Branded content** pas upload. Tanpa itu, TikTok bisa nandain post-nya "Undisclosed" dan nggak masukin ke For You.
 
 Nama folder: `<tanggal>-<format>-<tema singkat>`, huruf kecil, misalnya `2026-12-30-carousel-atasan-cewek`. Tanggalnya wajib di depan, karena skrip ngitung jarak barang dan tema dari situ. Kalau kontennya berakhir `Gagal`, ganti nama foldernya jadi `gagal-<nama lama>` dan tulis nama itu di kolom Hasil, supaya barangnya nggak dihitung udah tayang.
 
@@ -67,9 +67,10 @@ Tiap hari dua konten: **satu Carousel (posting 16.00) dan satu video (posting 19
 
 - **Bahasa:** Indonesia sehari-hari, kayak orang beneran ngobrol. Pakai "aku" dan "kamu".
 - **"Him" dan "her" buat orangnya, "his" dan "hers" buat kepunyaan.** "His" cuma boleh nempel sebelum barang, kayak "his jacket", atau buat jawab "punya siapa". Jadi yang ngomong itu him, bukan his. Di `konten.json`, isian `from`, `owner`, dan `of` tetap ditulis `his` atau `her`, nanti di layar diubah otomatis.
-- **Harga per barang nggak pernah disebut**, termasuk diskon, promo, "murah", atau "gratis". Penonton sengaja dibikin penasaran biar buka link atau web.
-- **Budget cuma boleh di judul Carousel**, ditulis "under 100k" atau "under 200k", paling banyak sekali seminggu. Semua barangnya harus minimal 10% di bawah batas itu, dan skrip udah ngecek. Tulisannya harus sama di `title` dan `postTitle`.
+- **Harga per barang nggak pernah disebut**, termasuk diskon, promo, "murah", atau "gratis". Penonton sengaja dibikin penasaran biar buka webnya.
+- **Budget cuma boleh di judul dan caption Carousel**, ditulis "under 100k" atau "under 200k", paling banyak sekali seminggu. Semua barangnya harus minimal 10% di bawah batas itu, dan skrip udah ngecek. Tulisannya harus sama di `title`, `postTitle`, dan `caption` kalau disebut di situ.
 - **Kelebihan barang cuma boleh disebut kalau ada di kolom Catatan** tab Affiliate. Warna dan bentuk yang kelihatan di foto boleh. Bahan, ukuran, kenyamanan, dan keaslian jangan dikarang.
+- **Parfum harus dijelasin wanginya**, di format apa pun. Di Carousel lewat `notes`, di Chat lewat pesannya, dan di format lain lewat `text` barangnya.
 - **Selalu baru:** judul, cerita, dan leluconnya nggak boleh ngulang konten lama. Baca `konten.json` yang terakhir dengan format sama dulu.
 - **Leluconnya langsung kebaca:** harus nyambung sama barang yang kelihatan di layar. Jangan pakai plesetan yang perlu dijelasin, misalnya "Mules" dijawab "minum obat lah".
 - **Nyebut halaman Carousel** pakai kata "slide" dan dihitung dari cover. Jadi halaman barang pertama itu slide 2.
@@ -77,7 +78,7 @@ Tiap hari dua konten: **satu Carousel (posting 16.00) dan satu video (posting 19
 - **Sudut pandangnya cewek.** Penonton akun ini 89% cewek, kebanyakan umur 18 sampai 34. Barang his juga dibawain dari sisi her, kayak "kado buat cowok kamu" atau "cowok kamu gini juga?".
 - **Jangan** ngejek badan, bikin penonton minder, bawa merek lain sebagai pembanding, atau pura-pura jadi testimoni pembeli.
 - **Emoji** nggak dipakai di video dan slide. Di caption boleh satu.
-- **Hashtag** 2 sampai 5, yang nyambung sama isinya.
+- **Hashtag** 4 atau 5. Minimal tiga nyebut barang yang ada di konten, kayak `#blouse`, `#blousewanita`, `#atasanwanita`, karena dari situ orang nyari. Sisanya boleh soal acaranya atau `#racunshopee`. Hashtag "murah" cuma boleh kalau judulnya pakai budget.
 
 ## Aturan fashion
 
@@ -114,9 +115,15 @@ Foto toko nggak punya skala, jadi ukuran tiap barang diatur otomatis supaya kaya
 
 ## Bentuk konten.json
 
-Semua format punya `format`, `theme`, `caption` (satu atau dua kalimat, jangan tulis link sendiri), dan `hashtags`. Chat dan Gacha juga butuh `palette`. Carousel selalu marun. Cowok vs cewek, Isi Tas, dan Dirombak selalu biru buat his dan kuning buat her.
+Semua format punya `format`, `theme`, `caption` (satu atau dua kalimat pendek), dan `hashtags`. Chat dan Gacha juga butuh `palette`. Carousel selalu marun. Cowok vs cewek, Isi Tas, dan Dirombak selalu biru buat his dan kuning buat her.
 
-`caption.txt` disusun otomatis: kalimat dari `caption`, lalu nomor, nama, dan **link Shopee tiap barang**, alamat web, dan hashtag. Link-nya wajib ada karena di TikTok iPhone caption bisa disalin. Di Gacha, yang dikasih link cuma 4 barang hasil akhir. Kalau yang berubah cuma caption, nama, atau link, nggak perlu render ulang: `node scripts/data.mjs`, lalu `node scripts/make.mjs <folder> --caption`.
+`caption.txt` disusun otomatis: kalimat dari `caption`, cara belinya ("Cara belinya ada di slide terakhir." buat Carousel, "Nomor barangnya ada di akhir video." buat video), lalu hashtag. Aturannya:
+
+- **Maksimal 90 huruf, dan sebut barangnya.** Orang dan TikTok harus tahu isinya dari caption doang. Carousel mulai dari "Rekomendasi ...", video boleh cerita asal barangnya kesebut, misalnya "Kemeja dia hilang satu-satu. Kamu pelakunya?".
+- **Tanpa link, alamat web, atau daftar barang.** TikTok nganggep URL tanda promosi, dan dari 266 post tujuh akun affiliate yang rame, nggak ada satu pun yang naruh link di caption (dicek 31 Desember 2026). Alamat web dan nomornya udah ada di slide terakhir dan akhir video.
+- **Jangan nulis "link di bio".** Alamat di bio akun ini belum bisa diklik.
+
+Kalau yang berubah cuma caption, judul, atau hashtag, nggak perlu render ulang: `node scripts/make.mjs <folder> --caption`.
 
 ### Chat
 
@@ -140,8 +147,8 @@ Obrolan him dan her, 12 sampai 20 detik. Dari frame pertama, judul, satu foto ba
     { "from": "his", "text": "sekalian sama ini" },
     { "from": "her", "text": "kamu habis bikin salah apa" }
   ],
-  "caption": "Dia kalau tiba-tiba baik gini biasanya kenapa ya?",
-  "hashtags": ["#outfitideas", "#shopeefinds"]
+  "caption": "Dia tiba-tiba beliin outfit lengkap. Kamu curiga atau seneng?",
+  "hashtags": ["#outfitcewek", "#atasancewek", "#celanacewek", "#chatlucu", "#racunshopee"]
 }
 ```
 
@@ -175,8 +182,8 @@ Bawaan his cuma satu barang, bawaan hers keluar terus dari tas, sekitar 15 detik
   "answer": ["Him. Selalu him.", "padahal bawaannya cuma earphone"],
   "close": ["Cowok kamu gini juga?", "tag dia biar ngaku"],
   "tag": "dibawain him",
-  "caption": "Keluarnya cuma sebentar, bawaannya kayak mau nginep.",
-  "hashtags": ["#cowokvscewek", "#shopeefinds"]
+  "caption": "Isi tas cewek kalau keluar sebentar, dibanding bawaan cowok.",
+  "hashtags": ["#isitas", "#tascewek", "#barangcewek", "#cowokvscewek", "#racunshopee"]
 }
 ```
 
@@ -200,8 +207,8 @@ Cuma kalau diminta. Barang diacak 15 detik, penonton pause buat dapat outfit. Ba
   "category": "Her",
   "texts": [["Pause sekarang", "Yang muncul = outfit kamu"], ["Gak cocok?", "Boleh ulang sekali lagi"], ["Punya aku...", ""], ["Kamu dapat apa?", "Tulis 4 nomornya di komen"]],
   "finals": [64, 11, 65, 66],
-  "caption": "Pause sekali, jangan curang.",
-  "hashtags": ["#outfitideas", "#shopeefinds"]
+  "caption": "Pause sekali, itu outfit kamu besok. Jangan curang.",
+  "hashtags": ["#outfitcewek", "#atasancewek", "#tascewek", "#outfitideas", "#racunshopee"]
 }
 ```
 
@@ -223,8 +230,8 @@ Konten utama. Satu post isinya **satu kategori**: slide judul, 1 atau 2 halaman 
   "title": ["Kado cowok", "yang bilang terserah"],
   "cover": 51,
   "pages": [[49, 51, 34, 112, 113, 114], [95, 59, 104, 60, 102, 103]],
-  "caption": "Simpan dulu, siapa tahu dia ulang tahun bulan depan. Slide 3 buat yang suka lari sama nge-gym.",
-  "hashtags": ["#kadobuatcowok", "#shopeefinds"]
+  "caption": "Rekomendasi kado cowok. Slide 3 buat yang suka lari sama nge-gym.",
+  "hashtags": ["#kadobuatcowok", "#kadocowok", "#kadopacar", "#kadoulangtahun", "#racunshopee"]
 }
 ```
 
@@ -232,13 +239,15 @@ Konten utama. Satu post isinya **satu kategori**: slide judul, 1 atau 2 halaman 
 - `title`: **maksimal 5 kata, isinya nama barang atau buat siapa**, kayak "Atasan cewek" atau "Tas buat ngantor". Bukan cerita. Baris kedua tampil miring, jadi potong di tempat yang enak dibaca.
 - `cover`: satu nomor dari `pages` yang fotonya paling menarik dan paling mewakili judulnya.
 - `postTitle`: isi kolom judul di TikTok, maksimal 90 huruf, tanpa hashtag dan link. Sebut kategori barangnya biar gampang dicari, dan jangan sama persis dengan `caption`. Hasilnya disimpan di `judul.txt`.
+- **`notes`: wajib buat parfum**, karena wanginya nggak kelihatan dari botol. Isinya dua baris per nomor, jenis wangi lalu 2 atau 3 isinya, misalnya `"notes": { "121": ["wangi hangat manis", "kayu manis, vanila"] }`. Paling panjang sekitar 25 huruf per baris. Semua katanya harus ada di Catatan, dan pilih yang orang awam kebayang baunya (vanila, lemon, kayu manis), bukan istilah kayak "praline" atau "aquatic". Di layout `parfum` tampil besar di atas slide, di `kategori` di bawah nomornya. Kalau dua parfum jenis wanginya sama, isinya harus kelihatan bedanya.
 - **Kode Produk** tampil otomatis di bawah nomor kalau udah diisi di sheet. Slide terakhir ngajarin cara nyari kodenya di Shopee, atau nomornya di web kalau belum ada kode.
 - **Kategori mana:** lihat "Bahan Carousel satu kategori" dari `data.mjs`. Pilih yang siapnya minimal 4, idealnya 8 sampai 12, dan yang tanggal "terakhir"-nya paling lama. Boleh dipersempit asal pilihannya cukup, misalnya "Atasan putih".
 - **Kado buat cowok** dua kali seminggu sampai Valentine, asal barangnya cukup. Tiap kali harus beda barang dan beda sudutnya, misalnya yang suka lari atau yang kerja kantoran.
 
-Ada tiga `layout`:
+Ada empat `layout`:
 
-- `kategori`: 1 atau 2 halaman, masing-masing 4 sampai 6 barang. Ini yang dipakai tiap hari.
+- `kategori`: 1 atau 2 halaman, masing-masing 4 sampai 6 barang. Ini yang dipakai tiap hari. **Parfum jangan dicampur sama barang lain di satu halaman**, karena cuma parfumnya yang ada penjelasannya, jadi yang lain kelihatan kosong.
+- `parfum`: 2 sampai 4 halaman, masing-masing satu parfum sama outfit yang cocok: satu Atasan, satu Bawahan, satu Sepatu, dan boleh satu aksesori atau tas. Warna outfitnya disenadain sama botolnya, dan wangi manis diselang-seling sama yang segar. `cover` diisi nomor parfumnya, nanti atasannya ikut tampil. `group` nggak perlu diisi. Pakai ini tiap bikin konten parfum. Contohnya di `hasil/2026-12-31-carousel-parfum-sesuai-outfit`.
 - `satu bawahan`: satu Bawahan di tengah, dikelilingi delapan Atasan. Seminggu sekali tiap Sabtu, dan skrip ngingetin. Semua atasannya harus cocok sama bawahannya. Halamannya cuma muat nomor, jadi Kode Produknya nggak tampil.
 - `outfit`: 1 sampai 3 halaman outfit campur, 2 sampai 9 barang per halaman. Cuma kalau pemilik minta.
 
@@ -262,8 +271,8 @@ Cuma kalau diminta. Serial tebak-tebakan, sekitar 20 detik. Tas dibuka, barangny
   "answer": ["Punya aku.", "Dia gak mau bawa tas sendiri"],
   "punch": ["Barangku cuma 1", "Sisanya numpang semua"],
   "close": ["Cowok kamu gitu juga?", "Tag orangnya di komen"],
-  "caption": "Tasnya aku yang bawa, isinya punya dia semua.",
-  "hashtags": ["#isitas", "#shopeefinds"]
+  "caption": "Isi tas yang aku bawa, ternyata barang dia semua.",
+  "hashtags": ["#isitas", "#tascewek", "#barangcowok", "#couplegoals", "#racunshopee"]
 }
 ```
 
@@ -299,8 +308,8 @@ Cuma kalau diminta. Her ngerombak outfit him, sekitar 21 detik. Barang lamanya d
     "no": "GAK",
     "close": "siap"
   },
-  "caption": "Yang penting lolos sensor papa dulu.",
-  "hashtags": ["#outfitcowok", "#shopeefinds"]
+  "caption": "Outfit cowok buat ketemu orang tua. Lolos sensor papa gak?",
+  "hashtags": ["#outfitcowok", "#kemejacowok", "#celanacowok", "#outfitideas", "#racunshopee"]
 }
 ```
 
