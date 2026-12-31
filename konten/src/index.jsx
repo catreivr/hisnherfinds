@@ -1,4 +1,5 @@
 import { Composition, registerRoot, Still } from 'remotion';
+import { CaraBeli } from './CaraBeli.jsx';
 import { Slide } from './Carousel.jsx';
 import { ChatHisHer } from './ChatHisHer.jsx';
 import { CowokCewek } from './CowokCewek.jsx';
@@ -22,6 +23,9 @@ registerRoot(() => (
     <Composition id="IsiTas" component={IsiTas} {...video} durationInFrames={1} defaultProps={contoh.IsiTas} calculateMetadata={({ props }) => ({ durationInFrames: isiTasTiming(props.items.length).duration })} />
     <Composition id="Dirombak" component={Dirombak} {...video} durationInFrames={dirombakTiming().duration} defaultProps={contoh.Dirombak} />
     <Composition id="CowokCewek" component={CowokCewek} {...video} durationInFrames={1} defaultProps={contoh.CowokCewek} calculateMetadata={({ props }) => ({ durationInFrames: cowokCewekTiming(props.items.length).duration })} />
+
+    {/* Post yang di-pin di profil, dibikin ulang cuma kalau tampilan webnya berubah: node scripts/cara-beli.mjs */}
+    <Still id="CaraBeli" component={CaraBeli} width={1080} height={1350} defaultProps={contoh.CaraBeli} />
 
     {/* Baru contoh, belum dipakai tugas harian. */}
 

@@ -63,6 +63,7 @@ Tiap barang isinya: apa yang dicari, kata kunci buat Product Offer, batas harga,
 - Komisi minimal 8%
 - Terjual minimal 100
 - Rating minimal 4,8
+- **Dahuluin yang di bawah Rp100 ribu.** Harganya sekarang tampil di slide, dan judul budget paling banyak disimpan di akun yang diriset
 - Harga minimal 10% di bawah batas budget-nya, misalnya paling mahal Rp90 ribu buat "under 100k"
 - Ada foto barangnya doang, tanpa orang
 

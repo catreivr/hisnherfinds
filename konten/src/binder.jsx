@@ -115,7 +115,7 @@ export const Cover = ({ size, title = ['Kalau tiba-tiba', 'diajak dinner'], styl
 const CARD = { Her: '#fdf0d3', His: '#dcebf9', Both: '#dff0dc' };
 
 /** Cara cari barangnya: ketik Kode Produk di Shopee, atau nomornya di web. Di bawahnya barang yang muncul. */
-export const FindIt = ({ number = 74, name = 'Off Shoulder Top', category = 'Her', code, typed = code ?? String(number), caret = true, found = 1, style }) => (
+export const FindIt = ({ number = 74, name = 'Off Shoulder Top', category = 'Her', code, typed = code ?? String(number), caret = true, found = 1, price, style }) => (
   <div style={{ position: 'absolute', width: 780, display: 'flex', flexDirection: 'column', alignItems: 'center', color: INK, ...style }}>
     <div style={{ fontFamily: serif, fontSize: 104, lineHeight: 1, letterSpacing: '-.02em' }}>{code ? 'Ketik kodenya di' : 'Ketik nomornya di'}</div>
     <div style={{ fontFamily: serif, fontStyle: 'italic', fontSize: 92, lineHeight: 1.25, letterSpacing: '-.02em' }}>{code ? 'pencarian Shopee' : 'hisnherfinds.vercel.app'}</div>
@@ -128,11 +128,12 @@ export const FindIt = ({ number = 74, name = 'Off Shoulder Top', category = 'Her
       <span style={{ width: 4, height: 62, marginLeft: -18, background: '#a43a26', opacity: caret ? 1 : 0 }} />
     </div>
     <div style={{ marginTop: 44, width: 440, opacity: found, scale: String(0.9 + 0.1 * found) }}>
-      <div style={{ position: 'relative', height: 440, borderRadius: 48, background: CARD[category], display: 'grid', placeItems: 'center' }}>
-        <Img src={staticFile(`${number}.webp`)} style={{ width: 340, height: 340, objectFit: 'contain' }} />
+      <div style={{ position: 'relative', height: code && price ? 322 : 440, borderRadius: 48, background: CARD[category], display: 'grid', placeItems: 'center' }}>
+        <Img src={staticFile(`${number}.webp`)} style={{ width: code && price ? 250 : 340, height: code && price ? 250 : 340, objectFit: 'contain' }} />
         <span style={{ position: 'absolute', left: 32, top: 24, fontFamily: sans, fontWeight: 500, fontSize: 36 }}>{number}</span>
       </div>
       <div style={{ fontFamily: sans, fontWeight: 500, fontSize: 40, marginTop: 18, paddingLeft: 12 }}>{name}</div>
+      {price && <div style={{ fontFamily: sans, fontSize: 34, marginTop: 4, paddingLeft: 12, whiteSpace: 'nowrap' }}><b style={{ fontWeight: 800 }}>{price}</b>, harga bisa berubah</div>}
     </div>
     {code && (
       <div style={{ marginTop: 34, fontFamily: sans, fontWeight: 500, fontSize: 38, lineHeight: 1.3, textAlign: 'center', letterSpacing: '-.02em' }}>

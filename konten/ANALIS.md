@@ -42,6 +42,10 @@ Bandingin pakai nilai tengah, bukan rata-rata, karena satu post rame bisa narik 
 
 **Caption ganti mulai 1 Januari 2027:** jadi pendek, nyebut barangnya, dan tanpa link Shopee. Post sebelum tanggal itu masih pakai caption panjang dengan link, jadi pisahin waktu ngebandingin. Kalau hasilnya beda, sebut juga kalau formatnya ikut berubah, supaya caption nggak dianggap satu-satunya sebab.
 
+**Harga tampil di Carousel mulai 31 Desember 2026.** Bandingin save rate Carousel sebelum dan sesudah tanggal itu. Caption-nya ganti di hari yang hampir sama, jadi jangan bilang harga satu-satunya sebab. Harga dihapus lagi atau dilanjutin diputusin 17 Januari.
+
+**Sound:** kalau nama lagunya kelihatan di laporan TikTok Studio, tulis di Catatan. Jangan nyimpulin sound tertentu bagus sebelum dipakai minimal 4 post.
+
 ## Cara mutusin
 
 - **Save rate Carousel 2% ke atas:** lanjut.
@@ -57,9 +61,10 @@ Tiap usulan isinya: apa yang diganti, angka yang jadi alasannya, dan kapan dicek
 
 ## Khusus 17 Januari 2027
 
-Hari itu dua minggu setelah susunan baru jalan. Tambahin jawaban buat empat pertanyaan ini:
+Hari itu dua minggu setelah susunan baru jalan. Tambahin jawaban buat lima pertanyaan ini:
 
 1. Tetap 2 konten sehari, atau diubah?
 2. Video lanjut, atau semuanya jadi Carousel?
 3. Judul dengan budget dilanjutin, atau berhenti?
 4. Jam 16.00 dan 19.00 dipertahanin, atau digeser?
+5. Harga per barang di Carousel dilanjutin, atau disembunyiin lagi?

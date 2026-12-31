@@ -215,6 +215,8 @@ const CHECKS = {
       }
     }
 
+    const unpriced = pages.flat().filter((number) => !items[number].price);
+    if (unpriced.length) problem(`harga ${unpriced.map((number) => `#${number}`).join(', ')} kosong di sheet, padahal ditulis di slide`);
     const budgets = [budgetOf(spec.title?.join(' ')), budgetOf(spec.postTitle)];
     if (budgets[0] !== budgets[1]) problem('budget di title dan postTitle harus sama');
     if (budgetOf(spec.caption) && budgetOf(spec.caption) !== budgets[0]) problem('budget di caption harus sama dengan judulnya');
