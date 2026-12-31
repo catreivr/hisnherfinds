@@ -40,3 +40,13 @@ test('kata Indonesia menemukan nama Inggris, juga saat baru setengah diketik', (
   expect(find('sepatu hitam')).toEqual([]);
   expect(find('parfum')).toEqual([15]);
 });
+
+test('blouse dan tunik ikut di pencarian baju, busana muslim ikut di lebaran', () => {
+  const names = ['Renalya Beaded Blouse', 'Nadlyn Tunik', 'Raya Floral Gamis Dress', 'Duha Sahb Koko Shirt', 'Armania Silk Mukena', 'Giana Brukat Dress', 'Satin Pants'];
+  const items = names.map((name, i) => ({ number: i + 1, name, category: 'Her' }));
+  const search = (query) => filterProducts(items, { category: 'all', query }).map((p) => p.number);
+  expect(search('baju')).toEqual([1, 2, 3, 4, 6]);
+  expect(search('atasan')).toEqual([1, 2, 3, 4, 6]);
+  expect(search('lebaran')).toEqual([2, 3, 4, 5, 6]);
+  expect(search('baju lebaran')).toEqual([2, 3, 4, 6]);
+});
